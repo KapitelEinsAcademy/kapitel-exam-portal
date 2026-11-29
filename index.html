@@ -478,6 +478,7 @@
     <script>
         const DRAFT_STORAGE_KEY = "kapitel_eins_exam_draft_v1";
         const MIN_RECORDING_SECONDS = 10;
+        const AUDIO_BITRATE_BPS = 32000;
         const draftFieldIds = [
             "fullName", "idNumber", "examType", "examMode", "examAttempt",
             "examDate", "instructor", "examLevel", "critE", "critWR",
@@ -614,6 +615,14 @@
         const examForm = document.getElementById('examForm');
         const statusMessage = document.getElementById('statusMessage');
 
+        function createCompressedMediaRecorder(stream) {
+            try {
+                return new MediaRecorder(stream, { audioBitsPerSecond: AUDIO_BITRATE_BPS });
+            } catch (err) {
+                return new MediaRecorder(stream);
+            }
+        }
+
         function resetAudioPreview() {
             audioElement.pause();
             audioElement.removeAttribute('src');
@@ -747,7 +756,7 @@
                 }
 
                 audioStream = dest.stream;
-                mediaRecorder = new MediaRecorder(audioStream);
+                mediaRecorder = createCompressedMediaRecorder(audioStream);
                 audioChunks = [];
 
                 mediaRecorder.ondataavailable = event => {
@@ -872,7 +881,8 @@
             }
 
             submitBtn.disabled = true;
-            statusMessage.textContent = "Daten und Audioaufnahme werden gesendet...";
+            submitBtn.textContent = "Wird gesendet...";
+            statusMessage.textContent = "جاري رفع البيانات والتسجيل الصوتي (قد يستغرق وقتاً أطول مع التسجيلات الطويلة)...";
             statusMessage.style.color = "#ea580c";
 
             const formData = {
@@ -915,6 +925,7 @@
                 statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
                 statusMessage.style.color = "#ef4444";
                 submitBtn.disabled = false;
+                submitBtn.textContent = "Daten und Aufnahme senden 🚀";
             }
         });
     </script>
