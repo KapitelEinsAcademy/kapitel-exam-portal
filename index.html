@@ -190,6 +190,8 @@
         .btn-danger:hover { background: #dc2626; }
         .btn-success { background: #10b981; }
         .btn-success:hover { background: #059669; }
+        .btn-secondary { background: #334155; color: white; }
+        .btn-secondary:hover { background: #1e293b; }
         .btn:disabled, .btn-success:disabled { background: #cbd5e1; cursor: not-allowed; }
         #audioElement {
             display: none;
@@ -201,9 +203,18 @@
             font-weight: bold;
             text-align: center;
         }
+        .submit-actions {
+            margin-top: 30px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
         @media (max-width: 650px) {
             .pre-recorder-grid {
                 grid-template-columns: 1fr;
+            }
+            .submit-actions {
+                flex-direction: column;
             }
             .container {
                 padding: 24px;
@@ -456,8 +467,9 @@
                 <textarea id="notes" rows="2"></textarea>
             </div>
 
-            <div style="margin-top: 30px; text-align: center;">
-                <button type="submit" id="submitBtn" class="btn btn-success" style="width: 100%; padding: 15px; font-size: 18px;" disabled>Bitte zuerst die Audioaufnahme beenden</button>
+            <div class="submit-actions">
+                <button type="submit" id="submitBtn" class="btn btn-success" style="flex: 2; padding: 15px; font-size: 18px; margin: 0;" disabled>Bitte zuerst die Audioaufnahme beenden</button>
+                <button type="button" id="newExamBtn" class="btn btn-secondary" style="flex: 1; padding: 15px; font-size: 16px; margin: 0;">Neue Prüfung</button>
             </div>
             <p id="statusMessage"></p>
         </form>
@@ -465,6 +477,7 @@
 
     <script>
         const DRAFT_STORAGE_KEY = "kapitel_eins_exam_draft_v1";
+        const MIN_RECORDING_SECONDS = 10;
         const draftFieldIds = [
             "fullName", "idNumber", "examType", "examMode", "examAttempt",
             "examDate", "instructor", "examLevel", "critE", "critWR",
@@ -476,8 +489,23 @@
         const totalScoreDisplay = document.getElementById('totalScore');
         const totalBox = document.getElementById('totalBox');
         const examTypeSelect = document.getElementById('examType');
+        const examDateInput = document.getElementById('examDate');
         const recommendedLevelGroup = document.getElementById('recommendedLevelGroup');
         const recommendedLevelSelect = document.getElementById('recommendedLevel');
+
+        function getTodayIsoDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function setDefaultTodayDateIfEmpty() {
+            if (!examDateInput.value) {
+                examDateInput.value = getTodayIsoDate();
+            }
+        }
 
         function toggleRecommendedLevel() {
             if (examTypeSelect.value === "Einstufungstest") {
@@ -529,7 +557,10 @@
         function restoreDraftFromStorage() {
             try {
                 const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
-                if (!raw) return;
+                if (!raw) {
+                    setDefaultTodayDateIfEmpty();
+                    return;
+                }
                 const draft = JSON.parse(raw);
                 draftFieldIds.forEach(id => {
                     const el = document.getElementById(id);
@@ -537,12 +568,15 @@
                         el.value = draft[id];
                     }
                 });
+                setDefaultTodayDateIfEmpty();
                 toggleRecommendedLevel();
                 if (draft.recommendedLevel && examTypeSelect.value === "Einstufungstest") {
                     recommendedLevelSelect.value = draft.recommendedLevel;
                 }
                 calculateTotal();
-            } catch (e) {}
+            } catch (e) {
+                setDefaultTodayDateIfEmpty();
+            }
         }
 
         function clearDraftFromStorage() {
@@ -563,6 +597,7 @@
         let audioChunks = [];
         let timerInterval = null;
         let seconds = 0;
+        let recordedDurationSeconds = 0;
         let base64Audio = "";
         let audioPreviewUrl = "";
         let audioStream = null;
@@ -573,6 +608,7 @@
         const pauseBtn = document.getElementById('pauseBtn');
         const stopBtn = document.getElementById('stopBtn');
         const submitBtn = document.getElementById('submitBtn');
+        const newExamBtn = document.getElementById('newExamBtn');
         const timerDisplay = document.getElementById('timer');
         const audioElement = document.getElementById('audioElement');
         const examForm = document.getElementById('examForm');
@@ -587,6 +623,55 @@
                 audioPreviewUrl = "";
             }
         }
+
+        function stopActiveMediaTracks() {
+            if (micStream) {
+                micStream.getTracks().forEach(track => track.stop());
+                micStream = null;
+            }
+            if (displayStream) {
+                displayStream.getTracks().forEach(track => track.stop());
+                displayStream = null;
+            }
+        }
+
+        function resetFormAndRecorderState() {
+            stopTimer();
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                try { mediaRecorder.stop(); } catch (e) {}
+            }
+            stopActiveMediaTracks();
+            clearDraftFromStorage();
+            examForm.reset();
+            setDefaultTodayDateIfEmpty();
+            toggleRecommendedLevel();
+            seconds = 0;
+            recordedDurationSeconds = 0;
+            timerDisplay.textContent = "00:00";
+            calculateTotal();
+            resetAudioPreview();
+            base64Audio = "";
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            stopBtn.disabled = true;
+            pauseBtn.textContent = "❚❚ Pause";
+            submitBtn.disabled = true;
+            submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
+        }
+
+        newExamBtn.addEventListener('click', () => {
+            const hasContent = Boolean(
+                document.getElementById('fullName').value.trim() ||
+                document.getElementById('idNumber').value.trim() ||
+                hasUnsavedRecordingOrProgress()
+            );
+            if (hasContent && !confirm("هل تريد مسح البيانات الحالية وبدء امتحان جديد؟")) {
+                return;
+            }
+            resetFormAndRecorderState();
+            statusMessage.textContent = "تمت تهيئة استمارة امتحان جديد ومسح المسودة.";
+            statusMessage.style.color = "#001f54";
+        });
 
         function hasUnsavedRecordingOrProgress() {
             const isRecordingOrPaused = Boolean(
@@ -624,6 +709,7 @@
             try {
                 resetAudioPreview();
                 base64Audio = "";
+                recordedDurationSeconds = 0;
                 displayStream = null;
                 micStream = null;
 
@@ -680,6 +766,13 @@
                     reader.readAsDataURL(audioBlob);
                     reader.onloadend = () => {
                         base64Audio = reader.result;
+                        if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
+                            submitBtn.disabled = true;
+                            submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
+                            statusMessage.textContent = `مدة التسجيل قصيرة جداً (${recordedDurationSeconds} ثانية). الحد الأدنى ${MIN_RECORDING_SECONDS} ثوانٍ قبل الإرسال.`;
+                            statusMessage.style.color = "#ef4444";
+                            return;
+                        }
                         submitBtn.disabled = false;
                         submitBtn.textContent = "Daten und Aufnahme senden 🚀";
                         statusMessage.textContent = "Aufnahme gestoppt und bereit zum Senden! ✅";
@@ -726,15 +819,11 @@
 
         stopBtn.addEventListener('click', () => {
             stopTimer();
+            recordedDurationSeconds = seconds;
             if (mediaRecorder && mediaRecorder.state !== "inactive") {
                 mediaRecorder.stop();
             }
-            if (micStream) {
-                micStream.getTracks().forEach(track => track.stop());
-            }
-            if (displayStream) {
-                displayStream.getTracks().forEach(track => track.stop());
-            }
+            stopActiveMediaTracks();
             startBtn.disabled = false;
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
@@ -772,6 +861,12 @@
 
             if (!base64Audio || !base64Audio.startsWith("data:audio")) {
                 statusMessage.textContent = "يرجى إتمام التسجيل الصوتي أولاً قبل الإرسال! ⚠️";
+                statusMessage.style.color = "#ef4444";
+                return;
+            }
+
+            if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
+                statusMessage.textContent = `مدة التسجيل أقل من الحد الأدنى (${MIN_RECORDING_SECONDS} ثوانٍ). يرجى إعادة التسجيل أو إتمام مدة كافية.`;
                 statusMessage.style.color = "#ef4444";
                 return;
             }
@@ -815,15 +910,7 @@
 
                 statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
                 statusMessage.style.color = "#10b981";
-                clearDraftFromStorage();
-                examForm.reset();
-                toggleRecommendedLevel();
-                timerDisplay.textContent = "00:00";
-                calculateTotal();
-                resetAudioPreview();
-                base64Audio = "";
-                submitBtn.disabled = true;
-                submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
+                resetFormAndRecorderState();
             } catch (error) {
                 statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
                 statusMessage.style.color = "#ef4444";
