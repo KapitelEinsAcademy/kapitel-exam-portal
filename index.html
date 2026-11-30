@@ -220,6 +220,42 @@
                 padding: 24px;
             }
         }
+        .mic-meter-wrap {
+            width: 100%;
+            max-width: 420px;
+            height: 10px;
+            background: rgba(0, 31, 84, 0.14);
+            border-radius: 999px;
+            margin: 10px auto 0 auto;
+            overflow: hidden;
+            display: none;
+        }
+        .mic-meter-bar {
+            width: 0%;
+            height: 100%;
+            background: #10b981;
+            transition: width 0.08s linear;
+        }
+        .snippet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .snippet-btn {
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--navy-color);
+            border: 1px solid rgba(0, 31, 84, 0.28);
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .snippet-btn:hover {
+            background: rgba(234, 88, 12, 0.14);
+            border-color: var(--primary-color);
+        }
     </style>
 </head>
 <body>
