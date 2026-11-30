@@ -527,6 +527,7 @@
     </div>
 
     <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxFwZ644xngdn39yddqGWHiT8EDde3Uq8cYSTgTyEDedc4k-atcxeZ89BS9rmeo4kv1/exec";
         const DRAFT_STORAGE_KEY = "kapitel_eins_exam_draft_v1";
         const MIN_RECORDING_SECONDS = 10;
         const AUDIO_BITRATE_BPS = 32000;
@@ -593,6 +594,7 @@
             const formattedTotal = Number(total.toFixed(1));
             totalScoreDisplay.textContent = formattedTotal;
             updateTotalBoxColor(formattedTotal);
+            return formattedTotal;
         }
 
         const criteriaOrder = ["critE", "critWR", "critA", "critF", "critK"];
@@ -681,6 +683,7 @@
         let micStream = null;
         let meterAudioContext = null;
         let meterRafId = null;
+        let isSubmitting = false;
 
         const startBtn = document.getElementById('startBtn');
         const pauseBtn = document.getElementById('pauseBtn');
@@ -793,6 +796,7 @@
             calculateTotal();
             resetAudioPreview();
             base64Audio = "";
+            isSubmitting = false;
             startBtn.disabled = false;
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
@@ -903,6 +907,7 @@
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                     audioPreviewUrl = URL.createObjectURL(audioBlob);
                     audioElement.src = audioPreviewUrl;
+                    audioElement.preload = "metadata";
                     audioElement.style.display = 'block';
 
                     const reader = new FileReader();
@@ -917,6 +922,8 @@
                         } else {
                             submitBtn.disabled = false;
                             submitBtn.textContent = "Daten und Aufnahme senden ❇️";
+                            statusMessage.textContent = `تم إنهاء التسجيل (${recordedDurationSeconds} ثانية). يمكنك الاستماع للمراجعة ثم الإرسال.`;
+                            statusMessage.style.color = "#001f54";
                         }
                     };
                 };
@@ -987,6 +994,74 @@
                 if (!stopBtn.disabled) {
                     stopBtn.click();
                 }
+            }
+        });
+
+        examForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (isSubmitting) return;
+
+            if (!base64Audio || !base64Audio.startsWith("data:audio")) {
+                statusMessage.textContent = "يرجى إنهاء التسجيل الصوتي أولاً قبل الإرسال.";
+                statusMessage.style.color = "#ef4444";
+                return;
+            }
+
+            if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
+                statusMessage.textContent = `مدة التسجيل قصيرة جداً (${recordedDurationSeconds} ثانية). الحد الأدنى ${MIN_RECORDING_SECONDS} ثوانٍ.`;
+                statusMessage.style.color = "#ef4444";
+                return;
+            }
+
+            const payload = {
+                fullName: document.getElementById('fullName').value.trim(),
+                idNumber: document.getElementById('idNumber').value.trim(),
+                examType: document.getElementById('examType').value,
+                examMode: document.getElementById('examMode').value,
+                examAttempt: document.getElementById('examAttempt').value,
+                examDate: document.getElementById('examDate').value,
+                instructor: document.getElementById('instructor').value.trim(),
+                examLevel: document.getElementById('examLevel').value,
+                critE: document.getElementById('critE').value,
+                critWR: document.getElementById('critWR').value,
+                critA: document.getElementById('critA').value,
+                critF: document.getElementById('critF').value,
+                critK: document.getElementById('critK').value,
+                totalScore: calculateTotal(),
+                feedback: document.getElementById('feedback').value.trim(),
+                statusResult: document.getElementById('statusResult').value,
+                retakeRequired: document.getElementById('retakeRequired').value,
+                recommendedLevel: document.getElementById('recommendedLevel').value,
+                notes: document.getElementById('notes').value.trim(),
+                audioData: base64Audio
+            };
+
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            newExamBtn.disabled = true;
+            submitBtn.textContent = "جاري الإرسال...";
+            statusMessage.textContent = "جاري رفع التسجيل وحفظ بيانات الامتحان...";
+            statusMessage.style.color = "#001f54";
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+
+                resetFormAndRecorderState();
+                statusMessage.textContent = "تم إرسال بيانات الامتحان والتسجيل الصوتي بنجاح ✅";
+                statusMessage.style.color = "#15803d";
+            } catch (err) {
+                statusMessage.textContent = "حدث خطأ أثناء الإرسال. تحقق من الاتصال بالإنترنت وحاول مرة أخرى.";
+                statusMessage.style.color = "#ef4444";
+                submitBtn.disabled = false;
+                submitBtn.textContent = "Daten und Aufnahme senden ❇️";
+            } finally {
+                isSubmitting = false;
+                newExamBtn.disabled = false;
             }
         });
 
