@@ -973,6 +973,86 @@
                 submitBtn.textContent = "Daten und Aufnahme senden ❇️";
             }
         });
+        (function initQuickFeedbackSnippets() {
+    const feedbackEl = document.getElementById('feedback');
+    if (!feedbackEl) return;
+
+    document.querySelectorAll('.snippet-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const snippet = btn.getAttribute('data-snippet') || "";
+            if (!snippet) return;
+            const current = feedbackEl.value.trim();
+            feedbackEl.value = current ? `${current} ${snippet}` : snippet;
+            feedbackEl.dispatchEvent(new Event('input', { bubbles: true }));
+            feedbackEl.dispatchEvent(new Event('change', { bubbles: true }));
+            feedbackEl.focus();
+        });
+    });
+})();
+
+(function initLiveMicLevelMeter() {
+    const meterWrap = document.getElementById('micMeterWrap');
+    const meterBar = document.getElementById('micMeterBar');
+    const startButton = document.getElementById('startBtn');
+    const pauseButton = document.getElementById('pauseBtn');
+    const stopButton = document.getElementById('stopBtn');
+    if (!meterWrap || !meterBar || !startButton || !stopButton) return;
+
+    let meterCtx = null;
+    let meterStream = null;
+    let meterRaf = null;
+
+    function stopMeter() {
+        if (meterRaf) {
+            cancelAnimationFrame(meterRaf);
+            meterRaf = null;
+        }
+        if (meterStream) {
+            meterStream.getTracks().forEach(t => t.stop());
+            meterStream = null;
+        }
+        if (meterCtx) {
+            try { meterCtx.close(); } catch (e) {}
+            meterCtx = null;
+        }
+        meterBar.style.width = '0%';
+        meterWrap.style.display = 'none';
+    }
+
+    async function startMeter() {
+        stopMeter();
+        try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+            meterStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            meterCtx = new AudioCtx();
+            const src = meterCtx.createMediaStreamSource(meterStream);
+            const analyser = meterCtx.createAnalyser();
+            analyser.fftSize = 256;
+            src.connect(analyser);
+            const bins = new Uint8Array(analyser.frequencyBinCount);
+            meterWrap.style.display = 'block';
+
+            const loop = () => {
+                if (!meterCtx) return;
+                analyser.getByteFrequencyData(bins);
+                let total = 0;
+                for (let i = 0; i < bins.length; i++) total += bins[i];
+                const avg = total / bins.length;
+                const paused = pauseButton && /fortsetzen|resume/i.test(pauseButton.textContent || "");
+                const pct = paused ? 0 : Math.min(100, Math.round((avg / 110) * 100));
+                meterBar.style.width = `${pct}%`;
+                meterRaf = requestAnimationFrame(loop);
+            };
+            loop();
+        } catch (e) {}
+    }
+
+    startButton.addEventListener('click', () => {
+        setTimeout(startMeter, 150);
+    });
+    stopButton.addEventListener('click', stopMeter);
+})();
     </script>
 </body>
 </html>
