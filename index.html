@@ -171,6 +171,47 @@
         .recorder-section p {
             color: var(--navy-color);
         }
+        .mic-meter-wrap {
+            width: 100%;
+            max-width: 420px;
+            height: 10px;
+            background: rgba(0, 31, 84, 0.14);
+            border-radius: 999px;
+            margin: 10px auto 0 auto;
+            overflow: hidden;
+            display: none;
+        }
+        .mic-meter-bar {
+            width: 0%;
+            height: 100%;
+            background: #10b981;
+            transition: width 0.08s linear;
+        }
+        .snippet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .snippet-btn {
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--navy-color);
+            border: 1px solid rgba(0, 31, 84, 0.28);
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .snippet-btn:hover {
+            background: rgba(234, 88, 12, 0.14);
+            border-color: var(--primary-color);
+        }
+        .shortcut-hint {
+            font-size: 12px;
+            color: rgba(0, 31, 84, 0.78);
+            margin-top: 8px;
+        }
         .btn {
             background: var(--primary-color);
             color: white;
@@ -313,6 +354,10 @@
                 <button type="button" id="pauseBtn" class="btn btn-warning" disabled>❚❚ Pause</button>
                 <button type="button" id="stopBtn" class="btn btn-danger" disabled>■ Aufnahme beenden</button>
                 <p id="timer" style="margin-top: 10px; font-weight: bold;">00:00</p>
+                <div class="mic-meter-wrap" id="micMeterWrap" title="Mikrofonpegel">
+                    <div class="mic-meter-bar" id="micMeterBar"></div>
+                </div>
+                <p class="shortcut-hint">اختصارات التسجيل: Alt + R للبدء/الاستكمال • Alt + S للإنهاء</p>
                 <audio id="audioElement" controls controlsList="nodownload" oncontextmenu="return false;"></audio>
             </div>
 
@@ -417,6 +462,12 @@
             <div class="form-group">
                 <label for="feedback">Feedback & Notizen :</label>
                 <textarea id="feedback" rows="3" required></textarea>
+                <div class="snippet-bar" id="feedbackSnippets">
+                    <button type="button" class="snippet-btn" data-snippet="Gute Aussprache und verständliche Formulierung.">+ Gute Aussprache</button>
+                    <button type="button" class="snippet-btn" data-snippet="Mehr Redemittel und Wortschatz zum Thema nutzen.">+ Mehr Redemittel</button>
+                    <button type="button" class="snippet-btn" data-snippet="Auf Grammatik und Satzbau achten.">+ Grammatik / Satzbau</button>
+                    <button type="button" class="snippet-btn" data-snippet="Flüssiger sprechen und Pausen verkürzen.">+ Flüssiger sprechen</button>
+                </div>
             </div>
 
             <div class="form-group">
@@ -485,6 +536,7 @@
             "critA", "critF", "critK", "feedback", "statusResult",
             "retakeRequired", "recommendedLevel", "notes"
         ];
+        const stickyFieldIds = ["instructor", "examDate", "examMode"];
 
         const scoreSelects = document.querySelectorAll('.score-select');
         const totalScoreDisplay = document.getElementById('totalScore');
@@ -493,6 +545,9 @@
         const examDateInput = document.getElementById('examDate');
         const recommendedLevelGroup = document.getElementById('recommendedLevelGroup');
         const recommendedLevelSelect = document.getElementById('recommendedLevel');
+        const micMeterWrap = document.getElementById('micMeterWrap');
+        const micMeterBar = document.getElementById('micMeterBar');
+        const feedbackTextarea = document.getElementById('feedback');
 
         function getTodayIsoDate() {
             const now = new Date();
@@ -540,8 +595,28 @@
             updateTotalBoxColor(formattedTotal);
         }
 
-        scoreSelects.forEach(select => {
-            select.addEventListener('change', calculateTotal);
+        const criteriaOrder = ["critE", "critWR", "critA", "critF", "critK"];
+        scoreSelects.forEach((select, index) => {
+            select.addEventListener('change', () => {
+                calculateTotal();
+                if (select.value !== "" && index < criteriaOrder.length - 1) {
+                    const nextEl = document.getElementById(criteriaOrder[index + 1]);
+                    if (nextEl && nextEl.value === "") {
+                        nextEl.focus();
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll('.snippet-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const snippet = btn.getAttribute('data-snippet') || "";
+                if (!snippet) return;
+                const current = feedbackTextarea.value.trim();
+                feedbackTextarea.value = current ? `${current} ${snippet}` : snippet;
+                feedbackTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+                feedbackTextarea.focus();
+            });
         });
 
         function saveDraftToStorage() {
@@ -604,6 +679,8 @@
         let audioStream = null;
         let displayStream = null;
         let micStream = null;
+        let meterAudioContext = null;
+        let meterRafId = null;
 
         const startBtn = document.getElementById('startBtn');
         const pauseBtn = document.getElementById('pauseBtn');
@@ -614,6 +691,48 @@
         const audioElement = document.getElementById('audioElement');
         const examForm = document.getElementById('examForm');
         const statusMessage = document.getElementById('statusMessage');
+
+        function startMicLevelMeter(stream) {
+            stopMicLevelMeter();
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx || !stream || stream.getAudioTracks().length === 0) return;
+                meterAudioContext = new AudioCtx();
+                const source = meterAudioContext.createMediaStreamSource(stream);
+                const analyser = meterAudioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+                micMeterWrap.style.display = 'block';
+
+                const tick = () => {
+                    if (!meterAudioContext) return;
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+                    const avg = sum / dataArray.length;
+                    const pct = mediaRecorder && mediaRecorder.state === "paused"
+                        ? 0
+                        : Math.min(100, Math.round((avg / 110) * 100));
+                    micMeterBar.style.width = `${pct}%`;
+                    meterRafId = requestAnimationFrame(tick);
+                };
+                tick();
+            } catch (e) {}
+        }
+
+        function stopMicLevelMeter() {
+            if (meterRafId) {
+                cancelAnimationFrame(meterRafId);
+                meterRafId = null;
+            }
+            if (meterAudioContext) {
+                try { meterAudioContext.close(); } catch (e) {}
+                meterAudioContext = null;
+            }
+            micMeterBar.style.width = '0%';
+            micMeterWrap.style.display = 'none';
+        }
 
         function createCompressedMediaRecorder(stream) {
             try {
@@ -634,6 +753,7 @@
         }
 
         function stopActiveMediaTracks() {
+            stopMicLevelMeter();
             if (micStream) {
                 micStream.getTracks().forEach(track => track.stop());
                 micStream = null;
@@ -645,6 +765,12 @@
         }
 
         function resetFormAndRecorderState() {
+            const preserved = {};
+            stickyFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) preserved[id] = el.value;
+            });
+
             stopTimer();
             if (mediaRecorder && mediaRecorder.state !== "inactive") {
                 try { mediaRecorder.stop(); } catch (e) {}
@@ -652,8 +778,15 @@
             stopActiveMediaTracks();
             clearDraftFromStorage();
             examForm.reset();
+
+            stickyFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el && preserved[id]) el.value = preserved[id];
+            });
+
             setDefaultTodayDateIfEmpty();
             toggleRecommendedLevel();
+            saveDraftToStorage();
             seconds = 0;
             recordedDurationSeconds = 0;
             timerDisplay.textContent = "00:00";
@@ -678,7 +811,7 @@
                 return;
             }
             resetFormAndRecorderState();
-            statusMessage.textContent = "تمت تهيئة استمارة امتحان جديد ومسح المسودة.";
+            statusMessage.textContent = "تمت تهيئة استمارة امتحان جديد ومسح المسودة (مع الإبقاء على بيانات الجلسة).";
             statusMessage.style.color = "#001f54";
         });
 
@@ -766,6 +899,7 @@
                 };
 
                 mediaRecorder.onstop = () => {
+                    stopMicLevelMeter();
                     const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
                     audioPreviewUrl = URL.createObjectURL(audioBlob);
                     audioElement.src = audioPreviewUrl;
@@ -780,154 +914,83 @@
                             submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
                             statusMessage.textContent = `مدة التسجيل قصيرة جداً (${recordedDurationSeconds} ثانية). الحد الأدنى ${MIN_RECORDING_SECONDS} ثوانٍ قبل الإرسال.`;
                             statusMessage.style.color = "#ef4444";
-                            return;
+                        } else {
+                            submitBtn.disabled = false;
+                            submitBtn.textContent = "Daten und Aufnahme senden ❇️";
                         }
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = "Daten und Aufnahme senden ❇️";
-                        statusMessage.textContent = "Aufnahme gestoppt und bereit zum Senden! ✅";
-                        statusMessage.style.color = "#10b981";
                     };
                 };
 
-                mediaRecorder.start();
+                seconds = 0;
+                timerDisplay.textContent = "00:00";
+                mediaRecorder.start(1000);
+                startTimer();
+                startMicLevelMeter(micStream);
                 startBtn.disabled = true;
                 pauseBtn.disabled = false;
                 stopBtn.disabled = false;
+                pauseBtn.textContent = "❚❚ Pause";
                 submitBtn.disabled = true;
                 submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
-                pauseBtn.textContent = "❚❚ Pause";
-                
-                seconds = 0;
-                startTimer();
-
                 statusMessage.textContent = hasSystemAudio
-                    ? "Aufnahme läuft (Lehrer + Online-Audio)..."
-                    : "Aufnahme läuft (Mikrofon)...";
-                statusMessage.style.color = "#ea580c";
-
+                    ? "جاري التسجيل (الميكروفون + صوت التبويب)..."
+                    : "جاري التسجيل عبر الميكروفون...";
+                statusMessage.style.color = "#001f54";
             } catch (err) {
-                alert("Bitte erteilen Sie die Berechtigungen für das Mikrofon, um die Aufnahme zu starten.");
+                stopActiveMediaTracks();
+                statusMessage.textContent = "تعذر بدء التسجيل الصوتي: تأكد من السماح بالوصول إلى الميكروفون.";
+                statusMessage.style.color = "#ef4444";
             }
         });
 
         pauseBtn.addEventListener('click', () => {
+            if (!mediaRecorder) return;
             if (mediaRecorder.state === "recording") {
                 mediaRecorder.pause();
                 stopTimer();
                 pauseBtn.textContent = "▶ Aufnahme fortsetzen";
-                statusMessage.textContent = "Aufnahme pausiert.";
-                statusMessage.style.color = "#f59e0b";
+                statusMessage.textContent = "تم إيقاف التسجيل مؤقتاً.";
+                statusMessage.style.color = "#d97706";
             } else if (mediaRecorder.state === "paused") {
                 mediaRecorder.resume();
                 startTimer();
                 pauseBtn.textContent = "❚❚ Pause";
-                statusMessage.textContent = "Aufnahme läuft...";
-                statusMessage.style.color = "#ea580c";
+                statusMessage.textContent = "تم استئناف التسجيل...";
+                statusMessage.style.color = "#001f54";
             }
         });
 
         stopBtn.addEventListener('click', () => {
-            stopTimer();
+            if (!mediaRecorder || mediaRecorder.state === "inactive") return;
             recordedDurationSeconds = seconds;
-            if (mediaRecorder && mediaRecorder.state !== "inactive") {
-                mediaRecorder.stop();
-            }
+            stopTimer();
+            mediaRecorder.stop();
             stopActiveMediaTracks();
             startBtn.disabled = false;
             pauseBtn.disabled = true;
             stopBtn.disabled = true;
             pauseBtn.textContent = "❚❚ Pause";
-            statusMessage.textContent = "Wird verarbeitet...";
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!e.altKey) return;
+            const key = (e.key || "").toLowerCase();
+            if (key === "r") {
+                e.preventDefault();
+                if (!startBtn.disabled) {
+                    startBtn.click();
+                } else if (!pauseBtn.disabled && mediaRecorder && mediaRecorder.state === "paused") {
+                    pauseBtn.click();
+                }
+            } else if (key === "s") {
+                e.preventDefault();
+                if (!stopBtn.disabled) {
+                    stopBtn.click();
+                }
+            }
         });
 
         restoreDraftFromStorage();
-
-        examForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const textInputs = [
-                document.getElementById('fullName'),
-                document.getElementById('idNumber'),
-                document.getElementById('instructor'),
-                document.getElementById('feedback')
-            ];
-
-            for (let input of textInputs) {
-                if (!input.value.trim()) {
-                    input.focus();
-                    statusMessage.textContent = "يرجى ملء جميع الخانات المطلوبة قبل الإرسال! ⚠️";
-                    statusMessage.style.color = "#ef4444";
-                    return;
-                }
-            }
-
-            if (examTypeSelect.value === "Einstufungstest" && !recommendedLevelSelect.value) {
-                recommendedLevelSelect.focus();
-                statusMessage.textContent = "يرجى اختيار المستوى المرشح للطالب (Empfohlenes Niveau)! ⚠️";
-                statusMessage.style.color = "#ef4444";
-                return;
-            }
-
-            if (!base64Audio || !base64Audio.startsWith("data:audio")) {
-                statusMessage.textContent = "يرجى إتمام التسجيل الصوتي أولاً قبل الإرسال! ⚠️";
-                statusMessage.style.color = "#ef4444";
-                return;
-            }
-
-            if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
-                statusMessage.textContent = `مدة التسجيل أقل من الحد الأدنى (${MIN_RECORDING_SECONDS} ثوانٍ). يرجى إعادة التسجيل أو إتمام مدة كافية.`;
-                statusMessage.style.color = "#ef4444";
-                return;
-            }
-
-            submitBtn.disabled = true;
-            submitBtn.textContent = "Wird gesendet...";
-            statusMessage.textContent = "جاري رفع البيانات والتسجيل الصوتي (قد يستغرق وقتاً أطول مع التسجيلات الطويلة)...";
-            statusMessage.style.color = "#ea580c";
-
-            const formData = {
-                fullName: document.getElementById('fullName').value.trim(),
-                idNumber: document.getElementById('idNumber').value.trim(),
-                examType: document.getElementById('examType').value,
-                examMode: document.getElementById('examMode').value,
-                examAttempt: document.getElementById('examAttempt').value,
-                examDate: document.getElementById('examDate').value,
-                instructor: document.getElementById('instructor').value.trim(),
-                examLevel: document.getElementById('examLevel').value,
-                critE: document.getElementById('critE').value,
-                critWR: document.getElementById('critWR').value,
-                critA: document.getElementById('critA').value,
-                critF: document.getElementById('critF').value,
-                critK: document.getElementById('critK').value,
-                totalScore: totalScoreDisplay.textContent,
-                feedback: document.getElementById('feedback').value.trim(),
-                statusResult: document.getElementById('statusResult').value,
-                retakeRequired: document.getElementById('retakeRequired').value,
-                recommendedLevel: examTypeSelect.value === "Einstufungstest" ? recommendedLevelSelect.value : "",
-                notes: document.getElementById('notes').value.trim(),
-                audioData: base64Audio
-            };
-
-            const scriptURL = "https://script.google.com/macros/s/AKfycbxFwZ644xngdn39yddqGWHiT8EDde3Uq8cYSTgTyEDedc4k-atcxeZ89BS9rmeo4kv1/exec";
-
-            try {
-                await fetch(scriptURL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(formData)
-                });
-
-                statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
-                statusMessage.style.color = "#10b981";
-                resetFormAndRecorderState();
-            } catch (error) {
-                statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
-                statusMessage.style.color = "#ef4444";
-                submitBtn.disabled = false;
-                submitBtn.textContent = "Daten und Aufnahme senden ❇️";
-            }
-        });
     </script>
 </body>
 </html>
