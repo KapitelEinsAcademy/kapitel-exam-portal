@@ -985,23 +985,33 @@
 
             const scriptURL = "https://script.google.com/macros/s/AKfycbxFwZ644xngdn39yddqGWHiT8EDde3Uq8cYSTgTyEDedc4k-atcxeZ89BS9rmeo4kv1/exec";
 
-            try {
-                await fetch(scriptURL, {
+           try {
+            const uploadResult = typeof window.kapitelUploadWithRetry === "function"
+                ? await window.kapitelUploadWithRetry(scriptURL, formData)
+                : await fetch(scriptURL, {
                     method: 'POST',
                     mode: 'no-cors',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(formData)
-                });
+                }).then(() => ({ sent: true, queued: false }));
 
-                statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
-                statusMessage.style.color = "#10b981";
-                resetFormAndRecorderState();
-            } catch (error) {
-                statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
-                statusMessage.style.color = "#ef4444";
+            if (uploadResult && uploadResult.queued) {
+                statusMessage.textContent = "تعذر الإرسال الآن؛ تم حفظ الامتحان محلياً وسيُرفع تلقائياً عند عودة الإنترنت.";
+                statusMessage.style.color = "#b45309";
                 submitBtn.disabled = false;
-                submitBtn.textContent = "Daten und Aufnahme senden ❇️";
+                submitBtn.textContent = "Daten und Aufnahme senden ✨";
+                return;
             }
+
+            statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
+            statusMessage.style.color = "#10b981";
+            resetFormAndRecorderState();
+        } catch (error) {
+            statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
+            statusMessage.style.color = "#ef4444";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "Daten und Aufnahme senden ✨";
+        }
         });
         (function initQuickFeedbackSnippets() {
     const feedbackEl = document.getElementById('feedback');
