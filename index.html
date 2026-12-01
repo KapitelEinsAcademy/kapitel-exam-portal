@@ -551,6 +551,7 @@
     </div>
 
     <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxFwZ644xngdn39yddqGWHiT8EDde3Uq8cYSTgTyEDedc4k-atcxeZ89BS9rmeo4kv1/exec";
         const DRAFT_STORAGE_KEY = "kapitel_eins_exam_draft_v1";
         const MIN_RECORDING_SECONDS = 10;
         const AUDIO_BITRATE_BPS = 32000;
@@ -957,7 +958,7 @@
 
             submitBtn.disabled = true;
             submitBtn.textContent = "Wird gesendet...";
-            statusMessage.textContent = "جاري رفع البيانات والتسجيل الصوتي (قد يستغرق وقتاً أطول مع التسجيلات الطويلة)...";
+            statusMessage.textContent = "جاري رفع البيانات والتسجيل الصوتي مباشرة...";
             statusMessage.style.color = "#ea580c";
 
             const formData = {
@@ -983,289 +984,252 @@
                 audioData: base64Audio
             };
 
-            const scriptURL = "https://script.google.com/macros/s/AKfycbxFwZ644xngdn39yddqGWHiT8EDde3Uq8cYSTgTyEDedc4k-atcxeZ89BS9rmeo4kv1/exec";
+            try {
+                const uploadResult = typeof window.kapitelUploadWithRetry === "function"
+                    ? await window.kapitelUploadWithRetry(SCRIPT_URL, formData)
+                    : await fetch(SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: JSON.stringify(formData)
+                    }).then(() => ({ sent: true, queued: false }));
 
-           try {
-            const uploadResult = typeof window.kapitelUploadWithRetry === "function"
-                ? await window.kapitelUploadWithRetry(scriptURL, formData)
-                : await fetch(scriptURL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(formData)
-                }).then(() => ({ sent: true, queued: false }));
+                if (uploadResult && uploadResult.queued) {
+                    statusMessage.textContent = "تعذر الإرسال الآن؛ تم حفظ الامتحان محلياً وسيُرفع تلقائياً عند عودة الإنترنت.";
+                    statusMessage.style.color = "#b45309";
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = "Daten und Aufnahme senden ✨";
+                    return;
+                }
 
-            if (uploadResult && uploadResult.queued) {
-                statusMessage.textContent = "تعذر الإرسال الآن؛ تم حفظ الامتحان محلياً وسيُرفع تلقائياً عند عودة الإنترنت.";
-                statusMessage.style.color = "#b45309";
+                statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
+                statusMessage.style.color = "#10b981";
+                resetFormAndRecorderState();
+            } catch (error) {
+                statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
+                statusMessage.style.color = "#ef4444";
                 submitBtn.disabled = false;
                 submitBtn.textContent = "Daten und Aufnahme senden ✨";
-                return;
             }
-
-            statusMessage.textContent = "Daten und Aufnahme erfolgreich gesendet! ✅";
-            statusMessage.style.color = "#10b981";
-            resetFormAndRecorderState();
-        } catch (error) {
-            statusMessage.textContent = "Fehler beim Senden. Bitte versuchen Sie es erneut.";
-            statusMessage.style.color = "#ef4444";
-            submitBtn.disabled = false;
-            submitBtn.textContent = "Daten und Aufnahme senden ✨";
-        }
         });
+
         (function initQuickFeedbackSnippets() {
-    const feedbackEl = document.getElementById('feedback');
-    if (!feedbackEl) return;
+            const feedbackEl = document.getElementById('feedback');
+            if (!feedbackEl) return;
 
-    document.querySelectorAll('.snippet-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-            const snippet = btn.getAttribute('data-snippet') || "";
-            if (!snippet) return;
-            const current = feedbackEl.value.trim();
-            feedbackEl.value = current ? `${current} ${snippet}` : snippet;
-            feedbackEl.dispatchEvent(new Event('input', { bubbles: true }));
-            feedbackEl.dispatchEvent(new Event('change', { bubbles: true }));
-            feedbackEl.focus();
-        });
-    });
-})();
+            document.querySelectorAll('.snippet-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const snippet = btn.getAttribute('data-snippet') || "";
+                    if (!snippet) return;
+                    const current = feedbackEl.value.trim();
+                    feedbackEl.value = current ? `${current} ${snippet}` : snippet;
+                    feedbackEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    feedbackEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    feedbackEl.focus();
+                });
+            });
+        })();
 
-(function initLiveMicLevelMeter() {
-    const meterWrap = document.getElementById('micMeterWrap');
-    const meterBar = document.getElementById('micMeterBar');
-    const startButton = document.getElementById('startBtn');
-    const pauseButton = document.getElementById('pauseBtn');
-    const stopButton = document.getElementById('stopBtn');
-    if (!meterWrap || !meterBar || !startButton || !stopButton) return;
+        (function initLiveMicLevelMeter() {
+            const meterWrap = document.getElementById('micMeterWrap');
+            const meterBar = document.getElementById('micMeterBar');
+            const startButton = document.getElementById('startBtn');
+            const pauseButton = document.getElementById('pauseBtn');
+            const stopButton = document.getElementById('stopBtn');
+            if (!meterWrap || !meterBar || !startButton || !stopButton) return;
 
-    let meterCtx = null;
-    let meterStream = null;
-    let meterRaf = null;
+            let meterCtx = null;
+            let meterStream = null;
+            let meterRaf = null;
 
-    function stopMeter() {
-        if (meterRaf) {
-            cancelAnimationFrame(meterRaf);
-            meterRaf = null;
-        }
-        if (meterStream) {
-            meterStream.getTracks().forEach(t => t.stop());
-            meterStream = null;
-        }
-        if (meterCtx) {
-            try { meterCtx.close(); } catch (e) {}
-            meterCtx = null;
-        }
-        meterBar.style.width = '0%';
-        meterWrap.style.display = 'none';
-    }
+            function stopMeter() {
+                if (meterRaf) {
+                    cancelAnimationFrame(meterRaf);
+                    meterRaf = null;
+                }
+                if (meterStream) {
+                    meterStream.getTracks().forEach(t => t.stop());
+                    meterStream = null;
+                }
+                if (meterCtx) {
+                    try { meterCtx.close(); } catch (e) {}
+                    meterCtx = null;
+                }
+                meterBar.style.width = '0%';
+                meterWrap.style.display = 'none';
+            }
 
-    async function startMeter() {
-        stopMeter();
-        try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            if (!AudioCtx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
-            meterStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            meterCtx = new AudioCtx();
-            const src = meterCtx.createMediaStreamSource(meterStream);
-            const analyser = meterCtx.createAnalyser();
-            analyser.fftSize = 256;
-            src.connect(analyser);
-            const bins = new Uint8Array(analyser.frequencyBinCount);
-            meterWrap.style.display = 'block';
+            async function startMeter() {
+                stopMeter();
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+                    meterStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    meterCtx = new AudioCtx();
+                    const src = meterCtx.createMediaStreamSource(meterStream);
+                    const analyser = meterCtx.createAnalyser();
+                    analyser.fftSize = 256;
+                    src.connect(analyser);
+                    const bins = new Uint8Array(analyser.frequencyBinCount);
+                    meterWrap.style.display = 'block';
 
-            const loop = () => {
-                if (!meterCtx) return;
-                analyser.getByteFrequencyData(bins);
-                let total = 0;
-                for (let i = 0; i < bins.length; i++) total += bins[i];
-                const avg = total / bins.length;
-                const paused = pauseButton && /fortsetzen|resume/i.test(pauseButton.textContent || "");
-                const pct = paused ? 0 : Math.min(100, Math.round((avg / 110) * 100));
-                meterBar.style.width = `${pct}%`;
-                meterRaf = requestAnimationFrame(loop);
-            };
-            loop();
-        } catch (e) {}
-    }
+                    const loop = () => {
+                        if (!meterCtx) return;
+                        analyser.getByteFrequencyData(bins);
+                        let total = 0;
+                        for (let i = 0; i < bins.length; i++) total += bins[i];
+                        const avg = total / bins.length;
+                        const paused = pauseButton && /fortsetzen|resume/i.test(pauseButton.textContent || "");
+                        const pct = paused ? 0 : Math.min(100, Math.round((avg / 110) * 100));
+                        meterBar.style.width = `${pct}%`;
+                        meterRaf = requestAnimationFrame(loop);
+                    };
+                    loop();
+                } catch (e) {}
+            }
 
-    startButton.addEventListener('click', () => {
-        setTimeout(startMeter, 150);
-    });
-    stopButton.addEventListener('click', stopMeter);
-})();
-        (function initChunkedUploadAndOfflineQueue() {
-    const CHUNK_SIZE = 262144;
-    const DB_NAME = "kapitel_eins_offline_queue_db";
-    const STORE_NAME = "pending_exams";
+            startButton.addEventListener('click', () => {
+                setTimeout(startMeter, 150);
+            });
+            stopButton.addEventListener('click', stopMeter);
+        })();
 
-    const progressWrap = document.getElementById('uploadProgressWrap');
-    const progressBar = document.getElementById('uploadProgressBar');
-    const queueBanner = document.getElementById('offlineQueueBanner');
-    const statusEl = document.getElementById('statusMessage');
+        (function initDirectUploadAndOfflineQueue() {
+            const DB_NAME = "kapitel_eins_offline_queue_db";
+            const STORE_NAME = "pending_exams";
 
-    function setUploadProgress(pct) {
-        if (!progressWrap || !progressBar) return;
-        progressWrap.style.display = 'block';
-        progressBar.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
-    }
+            const progressWrap = document.getElementById('uploadProgressWrap');
+            const progressBar = document.getElementById('uploadProgressBar');
+            const queueBanner = document.getElementById('offlineQueueBanner');
+            const statusEl = document.getElementById('statusMessage');
 
-    function hideUploadProgress() {
-        if (!progressWrap || !progressBar) return;
-        progressBar.style.width = '0%';
-        progressWrap.style.display = 'none';
-    }
+            function setUploadProgress(pct) {
+                if (!progressWrap || !progressBar) return;
+                progressWrap.style.display = 'block';
+                progressBar.style.width = `${Math.max(0, Math.min(100, Math.round(pct)))}%`;
+            }
 
-    function openQueueDb() {
-        return new Promise((resolve, reject) => {
-            if (!window.indexedDB) return reject(new Error("IndexedDB غير متاح"));
-            const req = indexedDB.open(DB_NAME, 1);
-            req.onupgradeneeded = () => {
-                const db = req.result;
-                if (!db.objectStoreNames.contains(STORE_NAME)) {
-                    db.createObjectStore(STORE_NAME, { keyPath: "queueId", autoIncrement: true });
+            function hideUploadProgress() {
+                if (!progressWrap || !progressBar) return;
+                progressBar.style.width = '0%';
+                progressWrap.style.display = 'none';
+            }
+
+            function openQueueDb() {
+                return new Promise((resolve, reject) => {
+                    if (!window.indexedDB) return reject(new Error("IndexedDB غير متاح"));
+                    const req = indexedDB.open(DB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const db = req.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME, { keyPath: "queueId", autoIncrement: true });
+                        }
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async function saveToOfflineQueue(payload) {
+                const db = await openQueueDb();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).add({
+                        createdAt: new Date().toISOString(),
+                        payload
+                    });
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            async function getQueuedItems() {
+                const db = await openQueueDb();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, "readonly");
+                    const req = tx.objectStore(STORE_NAME).getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            async function removeQueuedItem(queueId) {
+                const db = await openQueueDb();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).delete(queueId);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            async function refreshQueueBanner() {
+                if (!queueBanner) return;
+                try {
+                    const items = await getQueuedItems();
+                    if (items.length > 0) {
+                        queueBanner.style.display = 'block';
+                        queueBanner.textContent = `يوجد (${items.length}) امتحان محفوظ محلياً بانتظار اكتمال الرفع تلقائياً عند توفر الإنترنت.`;
+                    } else {
+                        queueBanner.style.display = 'none';
+                        queueBanner.textContent = '';
+                    }
+                } catch (e) {}
+            }
+
+            async function postSinglePayloadDirect(targetUrl, payload) {
+                setUploadProgress(40);
+                await fetch(targetUrl, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                setUploadProgress(100);
+            }
+
+            async function flushOfflineQueue() {
+                if (!navigator.onLine || !SCRIPT_URL) return;
+
+                try {
+                    const items = await getQueuedItems();
+                    if (!items.length) {
+                        await refreshQueueBanner();
+                        return;
+                    }
+                    for (const item of items) {
+                        await postSinglePayloadDirect(SCRIPT_URL, item.payload);
+                        await removeQueuedItem(item.queueId);
+                    }
+                    await refreshQueueBanner();
+                    if (statusEl) {
+                        statusEl.textContent = "تم رفع الامتحانات المحفوظة محلياً بنجاح ✅";
+                        statusEl.style.color = "#15803d";
+                    }
+                    setTimeout(hideUploadProgress, 1200);
+                } catch (e) {
+                    await refreshQueueBanner();
+                }
+            }
+
+            window.kapitelUploadWithRetry = async function (targetUrl, payload) {
+                try {
+                    await postSinglePayloadDirect(targetUrl, payload);
+                    setTimeout(hideUploadProgress, 1200);
+                    await refreshQueueBanner();
+                    return { sent: true, queued: false };
+                } catch (err) {
+                    hideUploadProgress();
+                    await saveToOfflineQueue(payload);
+                    await refreshQueueBanner();
+                    return { sent: false, queued: true };
                 }
             };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-        });
-    }
 
-    async function saveToOfflineQueue(payload) {
-        const db = await openQueueDb();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, "readwrite");
-            tx.objectStore(STORE_NAME).add({
-                createdAt: new Date().toISOString(),
-                payload
-            });
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-    }
-
-    async function getQueuedItems() {
-        const db = await openQueueDb();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, "readonly");
-            const req = tx.objectStore(STORE_NAME).getAll();
-            req.onsuccess = () => resolve(req.result || []);
-            req.onerror = () => reject(req.error);
-        });
-    }
-
-    async function removeQueuedItem(queueId) {
-        const db = await openQueueDb();
-        return new Promise((resolve, reject) => {
-            const tx = db.transaction(STORE_NAME, "readwrite");
-            tx.objectStore(STORE_NAME).delete(queueId);
-            tx.oncomplete = () => resolve();
-            tx.onerror = () => reject(tx.error);
-        });
-    }
-
-    async function refreshQueueBanner() {
-        if (!queueBanner) return;
-        try {
-            const items = await getQueuedItems();
-            if (items.length > 0) {
-                queueBanner.style.display = 'block';
-                queueBanner.textContent = `يوجد (${items.length}) امتحان محفوظ محلياً بانتظار اكتمال الرفع تلقائياً عند توفر الإنترنت.`;
-            } else {
-                queueBanner.style.display = 'none';
-                queueBanner.textContent = '';
-            }
-        } catch (e) {}
-    }
-
-    async function postSinglePayloadWithProgress(targetUrl, payload) {
-        const fullAudio = String(payload.audioData || "");
-        const commaIdx = fullAudio.indexOf(",");
-        const prefix = commaIdx > -1 ? fullAudio.slice(0, commaIdx + 1) : "";
-        const rawBase64 = commaIdx > -1 ? fullAudio.slice(commaIdx + 1) : fullAudio;
-
-        if (rawBase64.length <= CHUNK_SIZE) {
-            setUploadProgress(45);
-            await fetch(targetUrl, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
-            });
-            setUploadProgress(100);
-            return;
-        }
-
-        const totalChunks = Math.ceil(rawBase64.length / CHUNK_SIZE);
-        const uploadSessionId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-
-        for (let i = 0; i < totalChunks; i++) {
-            const start = i * CHUNK_SIZE;
-            const end = start + CHUNK_SIZE;
-            const chunkPayload = {
-                ...payload,
-                audioData: "",
-                chunkedUpload: {
-                    uploadSessionId,
-                    chunkIndex: i,
-                    totalChunks,
-                    audioPrefix: prefix,
-                    audioChunk: rawBase64.slice(start, end)
-                }
-            };
-            await fetch(targetUrl, {
-                method: "POST",
-                mode: "no-cors",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(chunkPayload)
-            });
-            setUploadProgress(((i + 1) / totalChunks) * 100);
-        }
-    }
-
-    async function flushOfflineQueue() {
-        if (!navigator.onLine) return;
-        const url = typeof SCRIPT_URL !== "undefined" ? SCRIPT_URL : (typeof scriptURL !== "undefined" ? scriptURL : "");
-        if (!url) return;
-
-        try {
-            const items = await getQueuedItems();
-            if (!items.length) {
-                await refreshQueueBanner();
-                return;
-            }
-            for (const item of items) {
-                await postSinglePayloadWithProgress(url, item.payload);
-                await removeQueuedItem(item.queueId);
-            }
-            await refreshQueueBanner();
-            if (statusEl) {
-                statusEl.textContent = "تم رفع الامتحانات المحفوظة محلياً بنجاح ✅";
-                statusEl.style.color = "#15803d";
-            }
-            setTimeout(hideUploadProgress, 1200);
-        } catch (e) {
-            await refreshQueueBanner();
-        }
-    }
-
-    window.kapitelUploadWithRetry = async function (targetUrl, payload) {
-        try {
-            await postSinglePayloadWithProgress(targetUrl, payload);
-            setTimeout(hideUploadProgress, 1200);
-            await refreshQueueBanner();
-            return { sent: true, queued: false };
-        } catch (err) {
-            hideUploadProgress();
-            await saveToOfflineQueue(payload);
-            await refreshQueueBanner();
-            return { sent: false, queued: true };
-        }
-    };
-
-    window.addEventListener('online', flushOfflineQueue);
-    refreshQueueBanner();
-    setTimeout(flushOfflineQueue, 1500);
-})();
+            window.addEventListener('online', flushOfflineQueue);
+            refreshQueueBanner();
+            setTimeout(flushOfflineQueue, 1500);
+        })();
     </script>
 </body>
 </html>
