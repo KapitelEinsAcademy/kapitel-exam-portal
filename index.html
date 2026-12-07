@@ -415,22 +415,20 @@
             <p>Prüfungsanmeldung & Mündliche Prüfung</p>
         </div>
 
-        <!-- شاشة الاختيار المنفصلة أول ما يفتح اللينك -->
         <div class="entry-gate-box" id="entryGateBox">
-            <div class="entry-gate-title">هتعمل امتحان لواحد لوحده ولا اتنين مع بعض؟ (Einzelprüfung / Paarprüfung)</div>
+            <div class="entry-gate-title">Prüfungsformat wählen: Einzelprüfung oder Paarprüfung?</div>
             <div class="mode-buttons">
-                <button type="button" id="enterSingleBtn" class="mode-btn">👤 طالب واحد (Einzelprüfung)</button>
-                <button type="button" id="enterDualBtn" class="mode-btn">👥 طالبين مع بعض (Paarprüfung)</button>
+                <button type="button" id="enterSingleBtn" class="mode-btn">Einzelprüfung (1 Teilnehmer)</button>
+                <button type="button" id="enterDualBtn" class="mode-btn">Paarprüfung (2 Teilnehmer + gemeinsame Aufnahme)</button>
             </div>
         </div>
 
         <form id="examForm" style="display: none;">
             <div class="mode-switch-bar">
-                <span id="currentModeLabel">الوضع الحالي: طالب واحد</span>
-                <button type="button" id="backToGateBtn" class="switch-mode-link-btn">⇄ تغيير (طالب واحد / طالبين)</button>
+                <span id="currentModeLabel">Modus: Einzelprüfung</span>
+                <button type="button" id="backToGateBtn" class="switch-mode-link-btn">Format wechseln</button>
             </div>
 
-            <!-- وضع الطالب الواحد كما هو بدون تعديل -->
             <div id="singleSheetContainer">
                 <div class="pre-recorder-grid">
                     <div class="form-group">
@@ -507,10 +505,9 @@
                 </div>
             </div>
 
-            <!-- وضع الطالبين: البيانات المشتركة في صف واحد فوق + ورقتين جنب بعض لكل طالب -->
             <div id="dualModeWrapper" style="display: none;">
                 <div class="shared-dual-box">
-                    <div class="shared-dual-title">البيانات المشتركة للامتحان (تُطبّق على الطالبين معاً)</div>
+                    <div class="shared-dual-title">Gemeinsame Prüfungsdaten (für beide Teilnehmer)</div>
                     <div class="shared-four-grid">
                         <div class="form-group">
                             <label for="sharedExamDate">Prüfungsdatum:</label>
@@ -542,7 +539,7 @@
                 <div id="dualSheetsContainer" class="dual-sheets-grid">
                     <!-- Student 1 Sheet -->
                     <div class="student-sheet-card" data-student-index="1">
-                        <div class="student-sheet-badge">الطالب الأول — Teilnehmer 1</div>
+                        <div class="student-sheet-badge">Teilnehmer 1</div>
                         <div class="pre-recorder-grid">
                             <div class="form-group">
                                 <label for="fullName_1">Vollständiger Name (1):</label>
@@ -656,7 +653,7 @@
 
                     <!-- Student 2 Sheet -->
                     <div class="student-sheet-card" data-student-index="2">
-                        <div class="student-sheet-badge">الطالب الثاني — Teilnehmer 2</div>
+                        <div class="student-sheet-badge">Teilnehmer 2</div>
                         <div class="pre-recorder-grid">
                             <div class="form-group">
                                 <label for="fullName_2">Vollständiger Name (2):</label>
@@ -772,7 +769,7 @@
 
             <div class="recorder-section">
                 <label>Mündliche Prüfung (Audioaufnahme):</label>
-                <p style="font-size: 13px; margin-top: 2px;">للامتحان أونلاين على الكمبيوتر: اختر "مشاركة الصوت (Share tab audio)". على الموبايل: يتم التسجيل عبر الميكروفون مباشرة. (في وضع الطالبين يتم تسجيل محادثة واحدة مشتركة لكليهما)</p>
+                <p style="font-size: 13px; margin-top: 2px;">Für Online-Prüfungen am Computer: Tab-Audio teilen (Share tab audio). Auf dem Smartphone: Aufnahme direkt über das Mikrofon. Bei Paarprüfungen wird eine gemeinsame Gesprächsaufnahme erstellt.</p>
                 <button type="button" id="startBtn" class="btn">⏺ Aufnahme starten</button>
                 <button type="button" id="pauseBtn" class="btn btn-warning" disabled>❚❚ Pause</button>
                 <button type="button" id="stopBtn" class="btn btn-danger" disabled>■ Aufnahme beenden</button>
@@ -912,7 +909,7 @@
                 </div>
 
                 <div class="form-group" id="recommendedLevelGroup" style="display: none;">
-                    <label for="recommendedLevel">Empfohlenes Niveau (المستوى المرشح للطالب):</label>
+                    <label for="recommendedLevel">Empfohlenes Niveau:</label>
                     <select id="recommendedLevel">
                         <option value="" disabled selected></option>
                         <option value="A1.1">A1.1</option>
@@ -1157,13 +1154,13 @@
 
             if (isDualMode) {
                 mainContainer.classList.add('dual-mode-active');
-                currentModeLabel.textContent = "الوضع الحالي: طالبين مع بعض (Paarprüfung)";
+                currentModeLabel.textContent = "Modus: Paarprüfung (2 Teilnehmer)";
                 singleSheetContainer.style.display = 'none';
                 singleGradingContainer.style.display = 'none';
                 dualModeWrapper.style.display = 'block';
             } else {
                 mainContainer.classList.remove('dual-mode-active');
-                currentModeLabel.textContent = "الوضع الحالي: طالب واحد (Einzelprüfung)";
+                currentModeLabel.textContent = "Modus: Einzelprüfung (1 Teilnehmer)";
                 singleSheetContainer.style.display = 'block';
                 singleGradingContainer.style.display = 'block';
                 dualModeWrapper.style.display = 'none';
@@ -1331,11 +1328,11 @@
                 document.getElementById('idNumber_2').value.trim() ||
                 hasUnsavedRecordingOrProgress()
             );
-            if (hasContent && !confirm("هل تريد مسح البيانات الحالية وبدء امتحان جديد؟")) {
+            if (hasContent && !confirm("Aktuelle Eingaben löschen und eine neue Prüfung starten?")) {
                 return;
             }
             resetFormAndRecorderState();
-            statusMessage.textContent = "تمت تهيئة استمارة امتحان جديد ومسح المسودة.";
+            statusMessage.textContent = "Neues Prüfungsformular bereit und Entwurf gelöscht.";
             statusMessage.style.color = "#001f54";
         });
 
@@ -1435,7 +1432,7 @@
                         if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
                             submitBtn.disabled = true;
                             submitBtn.textContent = "Bitte zuerst die Audioaufnahme beenden";
-                            statusMessage.textContent = `مدة التسجيل قصيرة جداً (${recordedDurationSeconds} ثانية). الحد الأدنى ${MIN_RECORDING_SECONDS} ثوانٍ قبل الإرسال.`;
+                            statusMessage.textContent = `Aufnahme zu kurz (${recordedDurationSeconds}s). Mindestdauer: ${MIN_RECORDING_SECONDS}s.`;
                             statusMessage.style.color = "#ef4444";
                             return;
                         }
@@ -1559,7 +1556,7 @@
                 const el = document.getElementById(id);
                 if (!el || !String(el.value || "").trim()) {
                     if (el) el.focus();
-                    statusMessage.textContent = "يرجى ملء البيانات المشتركة (التاريخ، الإنستراكتور، المود، نوع الامتحان) أولاً! ⚠️";
+                    statusMessage.textContent = "Bitte alle gemeinsamen Prüfungsdaten ausfüllen.";
                     statusMessage.style.color = "#ef4444";
                     return false;
                 }
@@ -1575,7 +1572,7 @@
                     const el = document.getElementById(id);
                     if (!el || !String(el.value || "").trim()) {
                         if (el) el.focus();
-                        statusMessage.textContent = `يرجى ملء جميع خانات الطالب رقم (${idx}) قبل الإرسال! ⚠️`;
+                        statusMessage.textContent = `Bitte alle Pflichtfelder für Teilnehmer ${idx} ausfüllen.`;
                         statusMessage.style.color = "#ef4444";
                         return false;
                     }
@@ -1583,7 +1580,7 @@
                 const recEl = document.getElementById(`recommendedLevel_${idx}`);
                 if (sharedExamTypeSelect.value === "Einstufungstest" && (!recEl || !recEl.value)) {
                     if (recEl) recEl.focus();
-                    statusMessage.textContent = `يرجى اختيار المستوى المرشح للطالب رقم (${idx})! ⚠️`;
+                    statusMessage.textContent = `Bitte das empfohlene Niveau für Teilnehmer ${idx} auswählen.`;
                     statusMessage.style.color = "#ef4444";
                     return false;
                 }
@@ -1595,13 +1592,13 @@
             e.preventDefault();
 
             if (!base64Audio || !base64Audio.startsWith("data:audio")) {
-                statusMessage.textContent = "يرجى إتمام التسجيل الصوتي أولاً قبل الإرسال! ⚠️";
+                statusMessage.textContent = "Bitte zuerst die Audioaufnahme abschließen.";
                 statusMessage.style.color = "#ef4444";
                 return;
             }
 
             if (recordedDurationSeconds < MIN_RECORDING_SECONDS) {
-                statusMessage.textContent = `مدة التسجيل أقل من الحد الأدنى (${MIN_RECORDING_SECONDS} ثوانٍ). يرجى إعادة التسجيل أو إتمام مدة كافية.`;
+                statusMessage.textContent = `Aufnahme zu kurz (${MIN_RECORDING_SECONDS}s erforderlich).`;
                 statusMessage.style.color = "#ef4444";
                 return;
             }
@@ -1619,7 +1616,7 @@
                 for (let input of textInputs) {
                     if (!input.value.trim()) {
                         input.focus();
-                        statusMessage.textContent = "يرجى ملء جميع الخانات المطلوبة قبل الإرسال! ⚠️";
+                        statusMessage.textContent = "Bitte alle Pflichtfelder vor dem Senden ausfüllen.";
                         statusMessage.style.color = "#ef4444";
                         return;
                     }
@@ -1627,7 +1624,7 @@
 
                 if (examTypeSelect.value === "Einstufungstest" && !recommendedLevelSelect.value) {
                     recommendedLevelSelect.focus();
-                    statusMessage.textContent = "يرجى اختيار المستوى المرشح للطالب (Empfohlenes Niveau)! ⚠️";
+                    statusMessage.textContent = "Bitte das empfohlene Niveau (Empfohlenes Niveau) auswählen.";
                     statusMessage.style.color = "#ef4444";
                     return;
                 }
@@ -1646,8 +1643,8 @@
             submitBtn.disabled = true;
             submitBtn.textContent = "Wird gesendet...";
             statusMessage.textContent = isDualMode
-                ? "جاري رفع التسجيل الصوتي المشترك وتسجيل بيانات الطالبين..."
-                : "جاري رفع البيانات والتسجيل الصوتي مباشرة...";
+                ? "Gemeinsame Aufnahme und Daten für beide Teilnehmer werden gesendet..."
+                : "Daten und Audioaufnahme werden direkt hochgeladen...";
             statusMessage.style.color = "#ea580c";
 
             try {
@@ -1655,7 +1652,7 @@
                 for (let i = 0; i < payloadsToSend.length; i++) {
                     const p = payloadsToSend[i];
                     if (isDualMode) {
-                        statusMessage.textContent = `جاري إرسال بيانات الطالب (${i + 1} من 2)...`;
+                        statusMessage.textContent = `Sende Daten für Teilnehmer ${i + 1} von 2...`;
                     }
                     const uploadResult = typeof window.kapitelUploadWithRetry === "function"
                         ? await window.kapitelUploadWithRetry(SCRIPT_URL, p)
@@ -1672,7 +1669,7 @@
                 }
 
                 if (anyQueued) {
-                    statusMessage.textContent = "تعذر الإرسال الآن؛ تم حفظ البيانات محلياً وسيُرفع تلقائياً عند عودة الإنترنت.";
+                    statusMessage.textContent = "Aktuell offline: Daten wurden lokal gespeichert und werden automatisch gesendet.";
                     statusMessage.style.color = "#b45309";
                     submitBtn.disabled = false;
                     submitBtn.textContent = "Daten und Aufnahme senden ✨";
@@ -1680,7 +1677,7 @@
                 }
 
                 statusMessage.textContent = isDualMode
-                    ? "تم إرسال بيانات الطالبين والتسجيل الصوتي المشترك بنجاح! ✅"
+                    ? "Daten für beide Teilnehmer und gemeinsame Aufnahme erfolgreich gesendet! ✅"
                     : "Daten und Aufnahme erfolgreich gesendet! ✅";
                 statusMessage.style.color = "#10b981";
                 resetFormAndRecorderState();
@@ -1799,7 +1796,7 @@
 
             function openQueueDb() {
                 return new Promise((resolve, reject) => {
-                    if (!window.indexedDB) return reject(new Error("IndexedDB غير متاح"));
+                    if (!window.indexedDB) return reject(new Error("IndexedDB nicht verfügbar"));
                     const req = indexedDB.open(DB_NAME, 1);
                     req.onupgradeneeded = () => {
                         const db = req.result;
@@ -1851,7 +1848,7 @@
                     const items = await getQueuedItems();
                     if (items.length > 0) {
                         queueBanner.style.display = 'block';
-                        queueBanner.textContent = `يوجد (${items.length}) امتحان محفوظ محلياً بانتظار اكتمال الرفع تلقائياً عند توفر الإنترنت.`;
+                        queueBanner.textContent = `(${items.length}) Prüfung lokal gespeichert – wird bei Internetverbindung automatisch gesendet.`;
                     } else {
                         queueBanner.style.display = 'none';
                         queueBanner.textContent = '';
@@ -1885,7 +1882,7 @@
                     }
                     await refreshQueueBanner();
                     if (statusEl) {
-                        statusEl.textContent = "تم رفع الامتحانات المحفوظة محلياً بنجاح ✅";
+                        statusEl.textContent = "Gespeicherte Prüfungen erfolgreich hochgeladen! ✅";
                         statusEl.style.color = "#15803d";
                     }
                     setTimeout(hideUploadProgress, 1200);
