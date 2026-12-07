@@ -78,31 +78,31 @@
             margin: 0;
             font-weight: 600;
         }
-        .mode-selector-box {
-            background: rgba(248, 250, 252, 0.9);
+        .entry-gate-box {
+            background: rgba(248, 250, 252, 0.92);
             border: 1px solid rgba(0, 31, 84, 0.22);
-            border-radius: 14px;
-            padding: 18px 20px;
-            margin-bottom: 24px;
+            border-radius: 16px;
+            padding: 28px 22px;
+            margin-bottom: 10px;
             text-align: center;
         }
-        .mode-selector-title {
+        .entry-gate-title {
             font-weight: 800;
-            font-size: 16px;
+            font-size: 18px;
             color: var(--navy-color);
-            margin-bottom: 12px;
+            margin-bottom: 18px;
         }
         .mode-buttons {
             display: flex;
             justify-content: center;
-            gap: 12px;
+            gap: 14px;
             flex-wrap: wrap;
         }
         .mode-btn {
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.95);
             color: var(--navy-color);
             border: 2px solid rgba(0, 31, 84, 0.28);
-            padding: 11px 22px;
+            padding: 13px 24px;
             font-size: 15px;
             border-radius: 10px;
             cursor: pointer;
@@ -111,12 +111,57 @@
         }
         .mode-btn:hover {
             border-color: var(--primary-color);
-            background: rgba(234, 88, 12, 0.1);
+            background: rgba(234, 88, 12, 0.12);
         }
-        .mode-btn.active {
+        .mode-switch-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: rgba(248, 250, 252, 0.88);
+            border: 1px solid rgba(0, 31, 84, 0.2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .switch-mode-link-btn {
             background: var(--navy-color);
             color: #ffffff;
-            border-color: var(--navy-color);
+            border: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .switch-mode-link-btn:hover {
+            background: #0f2d6b;
+        }
+        .shared-dual-box {
+            background: rgba(248, 250, 252, 0.9);
+            border: 1px solid rgba(0, 31, 84, 0.24);
+            border-radius: 14px;
+            padding: 18px 20px;
+            margin-bottom: 22px;
+        }
+        .shared-dual-title {
+            font-weight: 800;
+            font-size: 16px;
+            color: var(--navy-color);
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(0, 31, 84, 0.15);
+            padding-bottom: 8px;
+        }
+        .shared-four-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+        }
+        .shared-four-grid .form-group {
+            margin-bottom: 0;
         }
         .dual-sheets-grid {
             display: grid;
@@ -275,12 +320,18 @@
             gap: 12px;
             align-items: center;
         }
-        @media (max-width: 900px) {
+        @media (max-width: 980px) {
+            .shared-four-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
             .dual-sheets-grid {
                 grid-template-columns: 1fr;
             }
         }
         @media (max-width: 650px) {
+            .shared-four-grid {
+                grid-template-columns: 1fr;
+            }
             .pre-recorder-grid {
                 grid-template-columns: 1fr;
             }
@@ -364,15 +415,22 @@
             <p>Prüfungsanmeldung & Mündliche Prüfung</p>
         </div>
 
-        <div class="mode-selector-box" id="modeSelectorBox">
-            <div class="mode-selector-title">هتعمل امتحان لطالب واحد ولا طالبين مع بعض؟ (Einzelprüfung / Paarprüfung)</div>
+        <!-- شاشة الاختيار المنفصلة أول ما يفتح اللينك -->
+        <div class="entry-gate-box" id="entryGateBox">
+            <div class="entry-gate-title">هتعمل امتحان لواحد لوحده ولا اتنين مع بعض؟ (Einzelprüfung / Paarprüfung)</div>
             <div class="mode-buttons">
-                <button type="button" id="selectSingleBtn" class="mode-btn active">👤 طالب واحد (ورقة واحدة)</button>
-                <button type="button" id="selectDualBtn" class="mode-btn">👥 طالبين مع بعض (ورقتين جنب بعض + تسجيل مشترك)</button>
+                <button type="button" id="enterSingleBtn" class="mode-btn">👤 طالب واحد (Einzelprüfung)</button>
+                <button type="button" id="enterDualBtn" class="mode-btn">👥 طالبين مع بعض (Paarprüfung)</button>
             </div>
         </div>
 
-        <form id="examForm">
+        <form id="examForm" style="display: none;">
+            <div class="mode-switch-bar">
+                <span id="currentModeLabel">الوضع الحالي: طالب واحد</span>
+                <button type="button" id="backToGateBtn" class="switch-mode-link-btn">⇄ تغيير (طالب واحد / طالبين)</button>
+            </div>
+
+            <!-- وضع الطالب الواحد كما هو بدون تعديل -->
             <div id="singleSheetContainer">
                 <div class="pre-recorder-grid">
                     <div class="form-group">
@@ -449,297 +507,265 @@
                 </div>
             </div>
 
-            <div id="dualSheetsContainer" class="dual-sheets-grid" style="display: none;">
-                <!-- Student 1 Sheet -->
-                <div class="student-sheet-card" data-student-index="1">
-                    <div class="student-sheet-badge">الطالب الأول — Teilnehmer 1</div>
-                    <div class="pre-recorder-grid">
+            <!-- وضع الطالبين: البيانات المشتركة في صف واحد فوق + ورقتين جنب بعض لكل طالب -->
+            <div id="dualModeWrapper" style="display: none;">
+                <div class="shared-dual-box">
+                    <div class="shared-dual-title">البيانات المشتركة للامتحان (تُطبّق على الطالبين معاً)</div>
+                    <div class="shared-four-grid">
                         <div class="form-group">
-                            <label for="fullName_1">Vollständiger Name (1):</label>
-                            <input type="text" id="fullName_1">
+                            <label for="sharedExamDate">Prüfungsdatum:</label>
+                            <input type="date" id="sharedExamDate">
                         </div>
                         <div class="form-group">
-                            <label for="idNumber_1">ID / Nummer (1):</label>
-                            <input type="text" id="idNumber_1">
+                            <label for="sharedInstructor">Prüfer / Instructor:</label>
+                            <input type="text" id="sharedInstructor">
                         </div>
                         <div class="form-group">
-                            <label for="examType_1">Test-Art (1):</label>
-                            <select id="examType_1" class="dual-exam-type" data-idx="1">
-                                <option value="" disabled selected></option>
-                                <option value="Einstufungstest">Einstufungstest</option>
-                                <option value="Final Test">Final Test</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="examMode_1">Prüfungsmodus (1):</label>
-                            <select id="examMode_1">
+                            <label for="sharedExamMode">Prüfungsmodus:</label>
+                            <select id="sharedExamMode">
                                 <option value="" disabled selected></option>
                                 <option value="Online">Online</option>
                                 <option value="Offline">Offline</option>
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="examAttempt_1">Prüfungsversuch (1):</label>
-                            <select id="examAttempt_1">
+                            <label for="sharedExamType">Test-Art:</label>
+                            <select id="sharedExamType">
                                 <option value="" disabled selected></option>
-                                <option value="Erstes Mal">Erstes Mal</option>
-                                <option value="Wiederholung">Wiederholung</option>
+                                <option value="Einstufungstest">Einstufungstest</option>
+                                <option value="Final Test">Final Test</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label for="examDate_1">Prüfungsdatum (1):</label>
-                            <input type="date" id="examDate_1">
-                        </div>
-                        <div class="form-group">
-                            <label for="instructor_1">Prüfer / Instructor (1):</label>
-                            <input type="text" id="instructor_1">
-                        </div>
-                        <div class="form-group">
-                            <label for="examLevel_1">Prüfungsniveau (1):</label>
-                            <select id="examLevel_1">
-                                <option value="" disabled selected></option>
-                                <option value="A1.1">A1.1</option>
-                                <option value="A1.2">A1.2</option>
-                                <option value="A2.1">A2.1</option>
-                                <option value="A2.2">A2.2</option>
-                                <option value="B1.1">B1.1</option>
-                                <option value="B1.2">B1.2</option>
-                                <option value="B2.1">B2.1</option>
-                                <option value="B2.2">B2.2</option>
-                                <option value="C1.1">C1.1</option>
-                                <option value="C1.2">C1.2</option>
-                                <option value="Konv Nach A2">Konv Nach A2</option>
-                                <option value="Konv Nach B1">Konv Nach B1</option>
-                                <option value="Konv Nach B2">Konv Nach B2</option>
-                                <option value="Beratung A1">Beratung A1</option>
-                                <option value="Beratung A2">Beratung A2</option>
-                                <option value="Beratung B1">Beratung B1</option>
-                                <option value="Beratung B2">Beratung B2</option>
-                                <option value="Beratung C1">Beratung C1</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="criteria-box">
-                        <h3>Bewertungskriterien (0 bis 5) — Teilnehmer 1</h3>
-                        <div class="criteria-row">
-                            <label>Erfüllung (E):</label>
-                            <select id="critE_1" class="score-select-1">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="criteria-row">
-                            <label>Wortschatz und Redemittel (W/R):</label>
-                            <select id="critWR_1" class="score-select-1">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="criteria-row">
-                            <label>Aussprache (A):</label>
-                            <select id="critA_1" class="score-select-1">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="criteria-row">
-                            <label>Flüssigkeit (F):</label>
-                            <select id="critF_1" class="score-select-1">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="criteria-row">
-                            <label>Korrektheit (K):</label>
-                            <select id="critK_1" class="score-select-1">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="total-box" id="totalBox_1">
-                            Gesamtpunkte (Total): <span id="totalScore_1">0</span> / 25
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="feedback_1">Feedback & Notizen (1):</label>
-                        <textarea id="feedback_1" rows="3"></textarea>
-                        <div class="snippet-bar" data-target="feedback_1">
-                            <button type="button" class="snippet-btn" data-snippet="Gute Aussprache und verständliche Formulierung.">+ Gute Aussprache</button>
-                            <button type="button" class="snippet-btn" data-snippet="Mehr Redemittel und Wortschatz zum Thema nutzen.">+ Mehr Redemittel</button>
-                            <button type="button" class="snippet-btn" data-snippet="Auf Grammatik und Satzbau achten.">+ Grammatik / Satzbau</button>
-                            <button type="button" class="snippet-btn" data-snippet="Flüssiger sprechen und Pausen verkürzen.">+ Flüssiger sprechen</button>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="statusResult_1">Ergebnis (1):</label>
-                        <select id="statusResult_1">
-                            <option value="" disabled selected></option>
-                            <option value="Bestanden">Bestanden</option>
-                            <option value="Nicht">Nicht</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="retakeRequired_1">Wiederholung erforderlich? (1)</label>
-                        <select id="retakeRequired_1">
-                            <option value="" disabled selected></option>
-                            <option value="Nein">Nein</option>
-                            <option value="Ja">Ja</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group" id="recommendedLevelGroup_1" style="display: none;">
-                        <label for="recommendedLevel_1">Empfohlenes Niveau (1):</label>
-                        <select id="recommendedLevel_1">
-                            <option value="" disabled selected></option>
-                            <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="notes_1">Bemerkungen (Allgemein) (1):</label>
-                        <textarea id="notes_1" rows="2"></textarea>
                     </div>
                 </div>
 
-                <!-- Student 2 Sheet -->
-                <div class="student-sheet-card" data-student-index="2">
-                    <div class="student-sheet-badge">الطالب الثاني — Teilnehmer 2</div>
-                    <div class="pre-recorder-grid">
-                        <div class="form-group">
-                            <label for="fullName_2">Vollständiger Name (2):</label>
-                            <input type="text" id="fullName_2">
+                <div id="dualSheetsContainer" class="dual-sheets-grid">
+                    <!-- Student 1 Sheet -->
+                    <div class="student-sheet-card" data-student-index="1">
+                        <div class="student-sheet-badge">الطالب الأول — Teilnehmer 1</div>
+                        <div class="pre-recorder-grid">
+                            <div class="form-group">
+                                <label for="fullName_1">Vollständiger Name (1):</label>
+                                <input type="text" id="fullName_1">
+                            </div>
+                            <div class="form-group">
+                                <label for="idNumber_1">ID / Nummer (1):</label>
+                                <input type="text" id="idNumber_1">
+                            </div>
+                            <div class="form-group">
+                                <label for="examAttempt_1">Prüfungsversuch (1):</label>
+                                <select id="examAttempt_1">
+                                    <option value="" disabled selected></option>
+                                    <option value="Erstes Mal">Erstes Mal</option>
+                                    <option value="Wiederholung">Wiederholung</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="examLevel_1">Prüfungsniveau (1):</label>
+                                <select id="examLevel_1">
+                                    <option value="" disabled selected></option>
+                                    <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
+                                </select>
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label for="idNumber_2">ID / Nummer (2):</label>
-                            <input type="text" id="idNumber_2">
+
+                        <div class="criteria-box">
+                            <h3>Bewertungskriterien (0 bis 5) — Teilnehmer 1</h3>
+                            <div class="criteria-row">
+                                <label>Erfüllung (E):</label>
+                                <select id="critE_1" class="score-select-1">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Wortschatz und Redemittel (W/R):</label>
+                                <select id="critWR_1" class="score-select-1">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Aussprache (A):</label>
+                                <select id="critA_1" class="score-select-1">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Flüssigkeit (F):</label>
+                                <select id="critF_1" class="score-select-1">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Korrektheit (K):</label>
+                                <select id="critK_1" class="score-select-1">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="total-box" id="totalBox_1">
+                                Gesamtpunkte (Total): <span id="totalScore_1">0</span> / 25
+                            </div>
                         </div>
+
                         <div class="form-group">
-                            <label for="examType_2">Test-Art (2):</label>
-                            <select id="examType_2" class="dual-exam-type" data-idx="2">
+                            <label for="feedback_1">Feedback & Notizen (1):</label>
+                            <textarea id="feedback_1" rows="3"></textarea>
+                            <div class="snippet-bar" data-target="feedback_1">
+                                <button type="button" class="snippet-btn" data-snippet="Gute Aussprache und verständliche Formulierung.">+ Gute Aussprache</button>
+                                <button type="button" class="snippet-btn" data-snippet="Mehr Redemittel und Wortschatz zum Thema nutzen.">+ Mehr Redemittel</button>
+                                <button type="button" class="snippet-btn" data-snippet="Auf Grammatik und Satzbau achten.">+ Grammatik / Satzbau</button>
+                                <button type="button" class="snippet-btn" data-snippet="Flüssiger sprechen und Pausen verkürzen.">+ Flüssiger sprechen</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="statusResult_1">Ergebnis (1):</label>
+                            <select id="statusResult_1">
                                 <option value="" disabled selected></option>
-                                <option value="Einstufungstest">Einstufungstest</option>
-                                <option value="Final Test">Final Test</option>
+                                <option value="Bestanden">Bestanden</option>
+                                <option value="Nicht">Nicht</option>
                             </select>
                         </div>
+
                         <div class="form-group">
-                            <label for="examMode_2">Prüfungsmodus (2):</label>
-                            <select id="examMode_2">
+                            <label for="retakeRequired_1">Wiederholung erforderlich? (1)</label>
+                            <select id="retakeRequired_1">
                                 <option value="" disabled selected></option>
-                                <option value="Online">Online</option>
-                                <option value="Offline">Offline</option>
+                                <option value="Nein">Nein</option>
+                                <option value="Ja">Ja</option>
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label for="examAttempt_2">Prüfungsversuch (2):</label>
-                            <select id="examAttempt_2">
-                                <option value="" disabled selected></option>
-                                <option value="Erstes Mal">Erstes Mal</option>
-                                <option value="Wiederholung">Wiederholung</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="examDate_2">Prüfungsdatum (2):</label>
-                            <input type="date" id="examDate_2">
-                        </div>
-                        <div class="form-group">
-                            <label for="instructor_2">Prüfer / Instructor (2):</label>
-                            <input type="text" id="instructor_2">
-                        </div>
-                        <div class="form-group">
-                            <label for="examLevel_2">Prüfungsniveau (2):</label>
-                            <select id="examLevel_2">
+
+                        <div class="form-group" id="recommendedLevelGroup_1" style="display: none;">
+                            <label for="recommendedLevel_1">Empfohlenes Niveau (1):</label>
+                            <select id="recommendedLevel_1">
                                 <option value="" disabled selected></option>
                                 <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
                             </select>
                         </div>
+
+                        <div class="form-group">
+                            <label for="notes_1">Bemerkungen (Allgemein) (1):</label>
+                            <textarea id="notes_1" rows="2"></textarea>
+                        </div>
                     </div>
 
-                    <div class="criteria-box">
-                        <h3>Bewertungskriterien (0 bis 5) — Teilnehmer 2</h3>
-                        <div class="criteria-row">
-                            <label>Erfüllung (E):</label>
-                            <select id="critE_2" class="score-select-2">
+                    <!-- Student 2 Sheet -->
+                    <div class="student-sheet-card" data-student-index="2">
+                        <div class="student-sheet-badge">الطالب الثاني — Teilnehmer 2</div>
+                        <div class="pre-recorder-grid">
+                            <div class="form-group">
+                                <label for="fullName_2">Vollständiger Name (2):</label>
+                                <input type="text" id="fullName_2">
+                            </div>
+                            <div class="form-group">
+                                <label for="idNumber_2">ID / Nummer (2):</label>
+                                <input type="text" id="idNumber_2">
+                            </div>
+                            <div class="form-group">
+                                <label for="examAttempt_2">Prüfungsversuch (2):</label>
+                                <select id="examAttempt_2">
+                                    <option value="" disabled selected></option>
+                                    <option value="Erstes Mal">Erstes Mal</option>
+                                    <option value="Wiederholung">Wiederholung</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="examLevel_2">Prüfungsniveau (2):</label>
+                                <select id="examLevel_2">
+                                    <option value="" disabled selected></option>
+                                    <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="criteria-box">
+                            <h3>Bewertungskriterien (0 bis 5) — Teilnehmer 2</h3>
+                            <div class="criteria-row">
+                                <label>Erfüllung (E):</label>
+                                <select id="critE_2" class="score-select-2">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Wortschatz und Redemittel (W/R):</label>
+                                <select id="critWR_2" class="score-select-2">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Aussprache (A):</label>
+                                <select id="critA_2" class="score-select-2">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Flüssigkeit (F):</label>
+                                <select id="critF_2" class="score-select-2">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="criteria-row">
+                                <label>Korrektheit (K):</label>
+                                <select id="critK_2" class="score-select-2">
+                                    <option value="" disabled selected></option>
+                                    <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                </select>
+                            </div>
+                            <div class="total-box" id="totalBox_2">
+                                Gesamtpunkte (Total): <span id="totalScore_2">0</span> / 25
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="feedback_2">Feedback & Notizen (2):</label>
+                            <textarea id="feedback_2" rows="3"></textarea>
+                            <div class="snippet-bar" data-target="feedback_2">
+                                <button type="button" class="snippet-btn" data-snippet="Gute Aussprache und verständliche Formulierung.">+ Gute Aussprache</button>
+                                <button type="button" class="snippet-btn" data-snippet="Mehr Redemittel und Wortschatz zum Thema nutzen.">+ Mehr Redemittel</button>
+                                <button type="button" class="snippet-btn" data-snippet="Auf Grammatik und Satzbau achten.">+ Grammatik / Satzbau</button>
+                                <button type="button" class="snippet-btn" data-snippet="Flüssiger sprechen und Pausen verkürzen.">+ Flüssiger sprechen</button>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="statusResult_2">Ergebnis (2):</label>
+                            <select id="statusResult_2">
                                 <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                <option value="Bestanden">Bestanden</option>
+                                <option value="Nicht">Nicht</option>
                             </select>
                         </div>
-                        <div class="criteria-row">
-                            <label>Wortschatz und Redemittel (W/R):</label>
-                            <select id="critWR_2" class="score-select-2">
+
+                        <div class="form-group">
+                            <label for="retakeRequired_2">Wiederholung erforderlich? (2)</label>
+                            <select id="retakeRequired_2">
                                 <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                <option value="Nein">Nein</option>
+                                <option value="Ja">Ja</option>
                             </select>
                         </div>
-                        <div class="criteria-row">
-                            <label>Aussprache (A):</label>
-                            <select id="critA_2" class="score-select-2">
+
+                        <div class="form-group" id="recommendedLevelGroup_2" style="display: none;">
+                            <label for="recommendedLevel_2">Empfohlenes Niveau (2):</label>
+                            <select id="recommendedLevel_2">
                                 <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
+                                <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
                             </select>
                         </div>
-                        <div class="criteria-row">
-                            <label>Flüssigkeit (F):</label>
-                            <select id="critF_2" class="score-select-2">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
+
+                        <div class="form-group">
+                            <label for="notes_2">Bemerkungen (Allgemein) (2):</label>
+                            <textarea id="notes_2" rows="2"></textarea>
                         </div>
-                        <div class="criteria-row">
-                            <label>Korrektheit (K):</label>
-                            <select id="critK_2" class="score-select-2">
-                                <option value="" disabled selected></option>
-                                <option value="0">0</option><option value="0.5">0.5</option><option value="1">1</option><option value="1.5">1.5</option><option value="2">2</option><option value="2.5">2.5</option><option value="3">3</option><option value="3.5">3.5</option><option value="4">4</option><option value="4.5">4.5</option><option value="5">5</option>
-                            </select>
-                        </div>
-                        <div class="total-box" id="totalBox_2">
-                            Gesamtpunkte (Total): <span id="totalScore_2">0</span> / 25
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="feedback_2">Feedback & Notizen (2):</label>
-                        <textarea id="feedback_2" rows="3"></textarea>
-                        <div class="snippet-bar" data-target="feedback_2">
-                            <button type="button" class="snippet-btn" data-snippet="Gute Aussprache und verständliche Formulierung.">+ Gute Aussprache</button>
-                            <button type="button" class="snippet-btn" data-snippet="Mehr Redemittel und Wortschatz zum Thema nutzen.">+ Mehr Redemittel</button>
-                            <button type="button" class="snippet-btn" data-snippet="Auf Grammatik und Satzbau achten.">+ Grammatik / Satzbau</button>
-                            <button type="button" class="snippet-btn" data-snippet="Flüssiger sprechen und Pausen verkürzen.">+ Flüssiger sprechen</button>
-                        </div>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="statusResult_2">Ergebnis (2):</label>
-                        <select id="statusResult_2">
-                            <option value="" disabled selected></option>
-                            <option value="Bestanden">Bestanden</option>
-                            <option value="Nicht">Nicht</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="retakeRequired_2">Wiederholung erforderlich? (2)</label>
-                        <select id="retakeRequired_2">
-                            <option value="" disabled selected></option>
-                            <option value="Nein">Nein</option>
-                            <option value="Ja">Ja</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group" id="recommendedLevelGroup_2" style="display: none;">
-                        <label for="recommendedLevel_2">Empfohlenes Niveau (2):</label>
-                        <select id="recommendedLevel_2">
-                            <option value="" disabled selected></option>
-                            <option value="A1.1">A1.1</option><option value="A1.2">A1.2</option><option value="A2.1">A2.1</option><option value="A2.2">A2.2</option><option value="B1.1">B1.1</option><option value="B1.2">B1.2</option><option value="B2.1">B2.1</option><option value="B2.2">B2.2</option><option value="C1.1">C1.1</option><option value="C1.2">C1.2</option><option value="Konv Nach A2">Konv Nach A2</option><option value="Konv Nach B1">Konv Nach B1</option><option value="Konv Nach B2">Konv Nach B2</option><option value="Beratung A1">Beratung A1</option><option value="Beratung A2">Beratung A2</option><option value="Beratung B1">Beratung B1</option><option value="Beratung B2">Beratung B2</option><option value="Beratung C1">Beratung C1</option>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="notes_2">Bemerkungen (Allgemein) (2):</label>
-                        <textarea id="notes_2" rows="2"></textarea>
                     </div>
                 </div>
             </div>
@@ -935,6 +961,7 @@
         const AUDIO_BITRATE_BPS = 32000;
 
         let isDualMode = false;
+        let hasChosenExamMode = false;
 
         const singleFieldIds = [
             "fullName", "idNumber", "examType", "examMode", "examAttempt",
@@ -943,10 +970,13 @@
             "retakeRequired", "recommendedLevel", "notes"
         ];
 
+        const sharedDualFieldIds = [
+            "sharedExamDate", "sharedInstructor", "sharedExamMode", "sharedExamType"
+        ];
+
         function getStudentFieldIds(idx) {
             return [
-                `fullName_${idx}`, `idNumber_${idx}`, `examType_${idx}`, `examMode_${idx}`,
-                `examAttempt_${idx}`, `examDate_${idx}`, `instructor_${idx}`, `examLevel_${idx}`,
+                `fullName_${idx}`, `idNumber_${idx}`, `examAttempt_${idx}`, `examLevel_${idx}`,
                 `critE_${idx}`, `critWR_${idx}`, `critA_${idx}`, `critF_${idx}`, `critK_${idx}`,
                 `feedback_${idx}`, `statusResult_${idx}`, `retakeRequired_${idx}`,
                 `recommendedLevel_${idx}`, `notes_${idx}`
@@ -955,22 +985,28 @@
 
         const allDraftFieldIds = [
             ...singleFieldIds,
+            ...sharedDualFieldIds,
             ...getStudentFieldIds(1),
             ...getStudentFieldIds(2)
         ];
 
         const mainContainer = document.getElementById('mainContainer');
-        const selectSingleBtn = document.getElementById('selectSingleBtn');
-        const selectDualBtn = document.getElementById('selectDualBtn');
+        const entryGateBox = document.getElementById('entryGateBox');
+        const enterSingleBtn = document.getElementById('enterSingleBtn');
+        const enterDualBtn = document.getElementById('enterDualBtn');
+        const backToGateBtn = document.getElementById('backToGateBtn');
+        const currentModeLabel = document.getElementById('currentModeLabel');
         const singleSheetContainer = document.getElementById('singleSheetContainer');
         const singleGradingContainer = document.getElementById('singleGradingContainer');
-        const dualSheetsContainer = document.getElementById('dualSheetsContainer');
+        const dualModeWrapper = document.getElementById('dualModeWrapper');
 
         const scoreSelects = document.querySelectorAll('.score-select');
         const totalScoreDisplay = document.getElementById('totalScore');
         const totalBox = document.getElementById('totalBox');
         const examTypeSelect = document.getElementById('examType');
         const examDateInput = document.getElementById('examDate');
+        const sharedExamDateInput = document.getElementById('sharedExamDate');
+        const sharedExamTypeSelect = document.getElementById('sharedExamType');
         const recommendedLevelGroup = document.getElementById('recommendedLevelGroup');
         const recommendedLevelSelect = document.getElementById('recommendedLevel');
 
@@ -978,7 +1014,7 @@
             const now = new Date();
             const year = now.getFullYear();
             const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).toString().padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
             return `${year}-${month}-${day}`;
         }
 
@@ -986,12 +1022,9 @@
             if (!examDateInput.value) {
                 examDateInput.value = getTodayIsoDate();
             }
-            [1, 2].forEach(idx => {
-                const dEl = document.getElementById(`examDate_${idx}`);
-                if (dEl && !dEl.value) {
-                    dEl.value = getTodayIsoDate();
-                }
-            });
+            if (sharedExamDateInput && !sharedExamDateInput.value) {
+                sharedExamDateInput.value = getTodayIsoDate();
+            }
         }
 
         function toggleRecommendedLevel() {
@@ -1006,12 +1039,11 @@
         }
 
         function toggleDualRecommendedLevel(idx) {
-            const typeEl = document.getElementById(`examType_${idx}`);
             const grpEl = document.getElementById(`recommendedLevelGroup_${idx}`);
             const recEl = document.getElementById(`recommendedLevel_${idx}`);
-            if (!typeEl || !grpEl || !recEl) return;
+            if (!sharedExamTypeSelect || !grpEl || !recEl) return;
 
-            if (typeEl.value === "Einstufungstest") {
+            if (sharedExamTypeSelect.value === "Einstufungstest") {
                 grpEl.style.display = "block";
                 recEl.required = isDualMode;
             } else {
@@ -1022,12 +1054,12 @@
         }
 
         examTypeSelect.addEventListener('change', toggleRecommendedLevel);
-        [1, 2].forEach(idx => {
-            const typeEl = document.getElementById(`examType_${idx}`);
-            if (typeEl) {
-                typeEl.addEventListener('change', () => toggleDualRecommendedLevel(idx));
-            }
-        });
+        if (sharedExamTypeSelect) {
+            sharedExamTypeSelect.addEventListener('change', () => {
+                toggleDualRecommendedLevel(1);
+                toggleDualRecommendedLevel(2);
+            });
+        }
 
         function applyBoxColor(boxEl, total) {
             if (!boxEl) return;
@@ -1090,10 +1122,14 @@
                 recommendedLevelSelect.required = false;
             }
 
+            sharedDualFieldIds.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.required = isDualMode;
+            });
+
             [1, 2].forEach(idx => {
                 const reqIds = [
-                    `fullName_${idx}`, `idNumber_${idx}`, `examType_${idx}`, `examMode_${idx}`,
-                    `examAttempt_${idx}`, `examDate_${idx}`, `instructor_${idx}`, `examLevel_${idx}`,
+                    `fullName_${idx}`, `idNumber_${idx}`, `examAttempt_${idx}`, `examLevel_${idx}`,
                     `critE_${idx}`, `critWR_${idx}`, `critA_${idx}`, `critF_${idx}`, `critK_${idx}`,
                     `feedback_${idx}`, `statusResult_${idx}`, `retakeRequired_${idx}`
                 ];
@@ -1105,34 +1141,45 @@
             });
         }
 
-        function setExamMode(dual) {
-            isDualMode = Boolean(dual);
-            if (isDualMode) {
-                mainContainer.classList.add('dual-mode-active');
-                selectDualBtn.classList.add('active');
-                selectSingleBtn.classList.remove('active');
-                singleSheetContainer.style.display = 'none';
-                singleGradingContainer.style.display = 'none';
-                dualSheetsContainer.style.display = 'grid';
-            } else {
-                mainContainer.classList.remove('dual-mode-active');
-                selectSingleBtn.classList.add('active');
-                selectDualBtn.classList.remove('active');
-                singleSheetContainer.style.display = 'block';
-                singleGradingContainer.style.display = 'block';
-                dualSheetsContainer.style.display = 'none';
-            }
-            setDefaultTodayDateIfEmpty();
-            syncRequiredAttributesForMode();
+        function showEntryGate() {
+            hasChosenExamMode = false;
+            examForm.style.display = 'none';
+            entryGateBox.style.display = 'block';
+            mainContainer.classList.remove('dual-mode-active');
             saveDraftToStorage();
         }
 
-        selectSingleBtn.addEventListener('click', () => setExamMode(false));
-        selectDualBtn.addEventListener('click', () => setExamMode(true));
+        function enterExamMode(dual, saveState = true) {
+            isDualMode = Boolean(dual);
+            hasChosenExamMode = true;
+            entryGateBox.style.display = 'none';
+            examForm.style.display = 'block';
+
+            if (isDualMode) {
+                mainContainer.classList.add('dual-mode-active');
+                currentModeLabel.textContent = "الوضع الحالي: طالبين مع بعض (Paarprüfung)";
+                singleSheetContainer.style.display = 'none';
+                singleGradingContainer.style.display = 'none';
+                dualModeWrapper.style.display = 'block';
+            } else {
+                mainContainer.classList.remove('dual-mode-active');
+                currentModeLabel.textContent = "الوضع الحالي: طالب واحد (Einzelprüfung)";
+                singleSheetContainer.style.display = 'block';
+                singleGradingContainer.style.display = 'block';
+                dualModeWrapper.style.display = 'none';
+            }
+            setDefaultTodayDateIfEmpty();
+            syncRequiredAttributesForMode();
+            if (saveState) saveDraftToStorage();
+        }
+
+        enterSingleBtn.addEventListener('click', () => enterExamMode(false, true));
+        enterDualBtn.addEventListener('click', () => enterExamMode(true, true));
+        backToGateBtn.addEventListener('click', showEntryGate);
 
         function saveDraftToStorage() {
             try {
-                const draft = { isDualMode };
+                const draft = { isDualMode, hasChosenExamMode };
                 allDraftFieldIds.forEach(id => {
                     const el = document.getElementById(id);
                     if (el) draft[id] = el.value;
@@ -1146,7 +1193,7 @@
                 const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
                 if (!raw) {
                     setDefaultTodayDateIfEmpty();
-                    syncRequiredAttributesForMode();
+                    showEntryGate();
                     return;
                 }
                 const draft = JSON.parse(raw);
@@ -1156,8 +1203,12 @@
                         el.value = draft[id];
                     }
                 });
-                setExamMode(Boolean(draft.isDualMode));
                 setDefaultTodayDateIfEmpty();
+                if (draft.hasChosenExamMode) {
+                    enterExamMode(Boolean(draft.isDualMode), false);
+                } else {
+                    showEntryGate();
+                }
                 toggleRecommendedLevel();
                 if (draft.recommendedLevel && examTypeSelect.value === "Einstufungstest") {
                     recommendedLevelSelect.value = draft.recommendedLevel;
@@ -1165,8 +1216,7 @@
                 [1, 2].forEach(idx => {
                     toggleDualRecommendedLevel(idx);
                     const recEl = document.getElementById(`recommendedLevel_${idx}`);
-                    const typeEl = document.getElementById(`examType_${idx}`);
-                    if (draft[`recommendedLevel_${idx}`] && typeEl && typeEl.value === "Einstufungstest" && recEl) {
+                    if (draft[`recommendedLevel_${idx}`] && sharedExamTypeSelect && sharedExamTypeSelect.value === "Einstufungstest" && recEl) {
                         recEl.value = draft[`recommendedLevel_${idx}`];
                     }
                     calculateDualTotal(idx);
@@ -1174,7 +1224,7 @@
                 calculateTotal();
             } catch (e) {
                 setDefaultTodayDateIfEmpty();
-                syncRequiredAttributesForMode();
+                showEntryGate();
             }
         }
 
@@ -1450,60 +1500,93 @@
         restoreDraftFromStorage();
 
         function buildStudentPayload(idx, sharedAudio) {
-            const suffix = idx ? `_${idx}` : "";
-            const examTypeVal = document.getElementById(`examType${suffix}`).value;
-            const recVal = document.getElementById(`recommendedLevel${suffix}`).value;
-            const totalText = idx
-                ? document.getElementById(`totalScore_${idx}`).textContent
-                : totalScoreDisplay.textContent;
+            if (!idx) {
+                return {
+                    fullName: document.getElementById('fullName').value.trim(),
+                    idNumber: document.getElementById('idNumber').value.trim(),
+                    examType: document.getElementById('examType').value,
+                    examMode: document.getElementById('examMode').value,
+                    examAttempt: document.getElementById('examAttempt').value,
+                    examDate: document.getElementById('examDate').value,
+                    instructor: document.getElementById('instructor').value.trim(),
+                    examLevel: document.getElementById('examLevel').value,
+                    critE: document.getElementById('critE').value,
+                    critWR: document.getElementById('critWR').value,
+                    critA: document.getElementById('critA').value,
+                    critF: document.getElementById('critF').value,
+                    critK: document.getElementById('critK').value,
+                    totalScore: totalScoreDisplay.textContent,
+                    feedback: document.getElementById('feedback').value.trim(),
+                    statusResult: document.getElementById('statusResult').value,
+                    retakeRequired: document.getElementById('retakeRequired').value,
+                    recommendedLevel: document.getElementById('examType').value === "Einstufungstest"
+                        ? document.getElementById('recommendedLevel').value
+                        : "",
+                    notes: document.getElementById('notes').value.trim(),
+                    audioData: sharedAudio || ""
+                };
+            }
+
+            const sharedType = sharedExamTypeSelect.value;
+            const recVal = document.getElementById(`recommendedLevel_${idx}`).value;
 
             return {
-                fullName: document.getElementById(`fullName${suffix}`).value.trim(),
-                idNumber: document.getElementById(`idNumber${suffix}`).value.trim(),
-                examType: examTypeVal,
-                examMode: document.getElementById(`examMode${suffix}`).value,
-                examAttempt: document.getElementById(`examAttempt${suffix}`).value,
-                examDate: document.getElementById(`examDate${suffix}`).value,
-                instructor: document.getElementById(`instructor${suffix}`).value.trim(),
-                examLevel: document.getElementById(`examLevel${suffix}`).value,
-                critE: document.getElementById(`critE${suffix}`).value,
-                critWR: document.getElementById(`critWR${suffix}`).value,
-                critA: document.getElementById(`critA${suffix}`).value,
-                critF: document.getElementById(`critF${suffix}`).value,
-                critK: document.getElementById(`critK${suffix}`).value,
-                totalScore: totalText,
-                feedback: document.getElementById(`feedback${suffix}`).value.trim(),
-                statusResult: document.getElementById(`statusResult${suffix}`).value,
-                retakeRequired: document.getElementById(`retakeRequired${suffix}`).value,
-                recommendedLevel: examTypeVal === "Einstufungstest" ? recVal : "",
-                notes: document.getElementById(`notes${suffix}`).value.trim(),
+                fullName: document.getElementById(`fullName_${idx}`).value.trim(),
+                idNumber: document.getElementById(`idNumber_${idx}`).value.trim(),
+                examType: sharedType,
+                examMode: document.getElementById('sharedExamMode').value,
+                examAttempt: document.getElementById(`examAttempt_${idx}`).value,
+                examDate: document.getElementById('sharedExamDate').value,
+                instructor: document.getElementById('sharedInstructor').value.trim(),
+                examLevel: document.getElementById(`examLevel_${idx}`).value,
+                critE: document.getElementById(`critE_${idx}`).value,
+                critWR: document.getElementById(`critWR_${idx}`).value,
+                critA: document.getElementById(`critA_${idx}`).value,
+                critF: document.getElementById(`critF_${idx}`).value,
+                critK: document.getElementById(`critK_${idx}`).value,
+                totalScore: document.getElementById(`totalScore_${idx}`).textContent,
+                feedback: document.getElementById(`feedback_${idx}`).value.trim(),
+                statusResult: document.getElementById(`statusResult_${idx}`).value,
+                retakeRequired: document.getElementById(`retakeRequired_${idx}`).value,
+                recommendedLevel: sharedType === "Einstufungstest" ? recVal : "",
+                notes: document.getElementById(`notes_${idx}`).value.trim(),
                 audioData: sharedAudio || ""
             };
         }
 
-        function validateDualStudent(idx) {
-            const requiredIds = [
-                `fullName_${idx}`, `idNumber_${idx}`, `examType_${idx}`, `examMode_${idx}`,
-                `examAttempt_${idx}`, `examDate_${idx}`, `instructor_${idx}`, `examLevel_${idx}`,
-                `critE_${idx}`, `critWR_${idx}`, `critA_${idx}`, `critF_${idx}`, `critK_${idx}`,
-                `feedback_${idx}`, `statusResult_${idx}`, `retakeRequired_${idx}`
-            ];
-            for (const id of requiredIds) {
+        function validateDualExam() {
+            for (const id of sharedDualFieldIds) {
                 const el = document.getElementById(id);
                 if (!el || !String(el.value || "").trim()) {
                     if (el) el.focus();
-                    statusMessage.textContent = `يرجى ملء جميع خانات الطالب رقم (${idx}) قبل الإرسال! ⚠️`;
+                    statusMessage.textContent = "يرجى ملء البيانات المشتركة (التاريخ، الإنستراكتور، المود، نوع الامتحان) أولاً! ⚠️";
                     statusMessage.style.color = "#ef4444";
                     return false;
                 }
             }
-            const typeEl = document.getElementById(`examType_${idx}`);
-            const recEl = document.getElementById(`recommendedLevel_${idx}`);
-            if (typeEl && typeEl.value === "Einstufungstest" && (!recEl || !recEl.value)) {
-                if (recEl) recEl.focus();
-                statusMessage.textContent = `يرجى اختيار المستوى المرشح للطالب رقم (${idx})! ⚠️`;
-                statusMessage.style.color = "#ef4444";
-                return false;
+
+            for (const idx of [1, 2]) {
+                const requiredIds = [
+                    `fullName_${idx}`, `idNumber_${idx}`, `examAttempt_${idx}`, `examLevel_${idx}`,
+                    `critE_${idx}`, `critWR_${idx}`, `critA_${idx}`, `critF_${idx}`, `critK_${idx}`,
+                    `feedback_${idx}`, `statusResult_${idx}`, `retakeRequired_${idx}`
+                ];
+                for (const id of requiredIds) {
+                    const el = document.getElementById(id);
+                    if (!el || !String(el.value || "").trim()) {
+                        if (el) el.focus();
+                        statusMessage.textContent = `يرجى ملء جميع خانات الطالب رقم (${idx}) قبل الإرسال! ⚠️`;
+                        statusMessage.style.color = "#ef4444";
+                        return false;
+                    }
+                }
+                const recEl = document.getElementById(`recommendedLevel_${idx}`);
+                if (sharedExamTypeSelect.value === "Einstufungstest" && (!recEl || !recEl.value)) {
+                    if (recEl) recEl.focus();
+                    statusMessage.textContent = `يرجى اختيار المستوى المرشح للطالب رقم (${idx})! ⚠️`;
+                    statusMessage.style.color = "#ef4444";
+                    return false;
+                }
             }
             return true;
         }
@@ -1551,10 +1634,9 @@
 
                 payloadsToSend = [buildStudentPayload(null, base64Audio)];
             } else {
-                if (!validateDualStudent(1) || !validateDualStudent(2)) {
+                if (!validateDualExam()) {
                     return;
                 }
-                // الطالب الأول يرفع التسجيل الصوتي المشترك، والطالب الثاني يُسجل بنفس الرابط/البيانات دون رفع الملف مرتين
                 payloadsToSend = [
                     buildStudentPayload(1, base64Audio),
                     buildStudentPayload(2, "")
